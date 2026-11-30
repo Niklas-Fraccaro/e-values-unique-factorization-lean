@@ -42,6 +42,7 @@ import EValuesFactorization.KummerCover
 import EValuesFactorization.KummerDeck
 import EValuesFactorization.DifferentialCover
 import EValuesFactorization.CoverRealization
+import EValuesFactorization.RamifiedRelativeStage
 import EValuesFactorization.CoverPoint
 import EValuesFactorization.CoverStage
 import EValuesFactorization.Ramification
@@ -51,6 +52,9 @@ import EValuesFactorization.FieldUnitRoots
 import EValuesFactorization.TameUnitRoots
 import EValuesFactorization.GaussNorm
 import EValuesFactorization.TateDiskUnits
+import EValuesFactorization.TateDiskDivision
+import EValuesFactorization.InvertibleIdeal
 import EValuesFactorization.ExponentialSquarefree
 import EValuesFactorization.LogIntegral
+import EValuesFactorization.LogIntegralObstruction
 import EValuesFactorization.NonFactorial

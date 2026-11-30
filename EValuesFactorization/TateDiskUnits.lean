@@ -12,15 +12,15 @@ open Polynomial NNReal IsUltrametricDist
 
 variable {K : Type*} [NormedField K]
 
-private def truncatePolynomial (p : K[X]) (i : ℕ) : K[X] :=
+def truncatePolynomial (p : K[X]) (i : ℕ) : K[X] :=
   ∑ j ∈ Finset.range (i + 1), monomial j (p.coeff j)
 
-@[simp] private theorem coeff_truncatePolynomial (p : K[X]) (i j : ℕ) :
+@[simp] theorem coeff_truncatePolynomial (p : K[X]) (i j : ℕ) :
     (truncatePolynomial p i).coeff j = if j ≤ i then p.coeff j else 0 := by
   simp [truncatePolynomial, Polynomial.finset_sum_coeff, Polynomial.coeff_monomial,
     Finset.mem_range, Nat.lt_succ_iff]
 
-private theorem gaussNNNorm_truncatePolynomial_le (r : ℝ≥0) (p : K[X]) (i : ℕ) :
+theorem gaussNNNorm_truncatePolynomial_le (r : ℝ≥0) (p : K[X]) (i : ℕ) :
     gaussNNNorm r (truncatePolynomial p i) ≤ gaussNNNorm r p := by
   apply Finset.sup_le
   intro j _
@@ -44,7 +44,7 @@ private theorem coeff_mul_truncated_boundary (p q : K[X]) (i j : ℕ) :
   · intro h
     exact (h (Finset.mem_antidiagonal.mpr rfl)).elim
 
-private theorem greatest_maximal_gauss_coefficient {r : ℝ≥0} (hr : 0 < r) {p : K[X]}
+theorem greatest_maximal_gauss_coefficient {r : ℝ≥0} (hr : 0 < r) {p : K[X]}
     (hp : p ≠ 0) : ∃ i, ‖p.coeff i‖₊ * r ^ i = gaussNNNorm r p ∧
       ∀ j, i < j → ‖p.coeff j‖₊ * r ^ j < gaussNNNorm r p := by
   classical
@@ -65,7 +65,7 @@ private theorem greatest_maximal_gauss_coefficient {r : ℝ≥0} (hr : 0 < r) {p
     exact hp (eq_zero_of_gaussNNNorm_eq_zero hr hSame.symm)
   exact (not_le_of_gt hs) (Finset.le_max' S s (Finset.mem_filter.mpr ⟨hSupport, hSame⟩))
 
-private theorem gaussNNNorm_sub_truncatePolynomial_lt {r : ℝ≥0} {p : K[X]} {i : ℕ}
+theorem gaussNNNorm_sub_truncatePolynomial_lt {r : ℝ≥0} {p : K[X]} {i : ℕ}
     (hp : 0 < gaussNNNorm r p)
     (hMax : ∀ j, i < j → ‖p.coeff j‖₊ * r ^ j < gaussNNNorm r p) :
     gaussNNNorm r (p - truncatePolynomial p i) < gaussNNNorm r p := by
