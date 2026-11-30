@@ -44,6 +44,7 @@ import EValuesFactorization.HopfPointTower
 import EValuesFactorization.PVTransition
 import EValuesFactorization.PVConstantBaseChange
 import EValuesFactorization.PVConstantsTorsor
+import EValuesFactorization.PVOrdinaryFiberTransition
 import EValuesFactorization.CoherentTorsorCharts
 import EValuesFactorization.SplitHopfTensor
 import EValuesFactorization.FirstOrderCharacter
@@ -57,6 +58,10 @@ import EValuesFactorization.CoverRealization
 import EValuesFactorization.RamifiedRelativeStage
 import EValuesFactorization.RamifiedStageRefinement
 import EValuesFactorization.RamifiedStageDerivation
+import EValuesFactorization.RelativeTensorBaseChange
+import EValuesFactorization.WidePVValueFiber
+import EValuesFactorization.WideFrobeniusCofinality
+import EValuesFactorization.StrictFrobeniusCofinality
 import EValuesFactorization.CoverPoint
 import EValuesFactorization.CoverStage
 import EValuesFactorization.Ramification
@@ -73,6 +78,9 @@ import EValuesFactorization.AnalyticKummerTorsor
 import EValuesFactorization.CyclicHopfModel
 import EValuesFactorization.KummerTorsorProduct
 import EValuesFactorization.FiniteProductTorsorChart
+import EValuesFactorization.TensorPolynomialCoordinates
+import EValuesFactorization.TameAbelianTorsor
+import EValuesFactorization.ProductMuHopfModel
 import EValuesFactorization.ExponentialSquarefree
 import EValuesFactorization.LogIntegral
 import EValuesFactorization.LogIntegralObstruction
@@ -84,4 +92,8 @@ import EValuesFactorization.TranscendenceOfAntiderivative
 import EValuesFactorization.FormalLogIntegralTranscendence
 import EValuesFactorization.PolynomialValueFiber
 import EValuesFactorization.PolynomialLaurentStage
+import EValuesFactorization.LogIntegralTaylor
+import EValuesFactorization.ExponentialLaurentStage
+import EValuesFactorization.RationalExponentBasis
+import EValuesFactorization.LogIntegralValues
 import EValuesFactorization.NonFactorial
