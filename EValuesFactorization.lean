@@ -26,9 +26,12 @@ import EValuesFactorization.ValueTensorFactorization
 import EValuesFactorization.ValueEvaluation
 import EValuesFactorization.StrictValueEvaluation
 import EValuesFactorization.ValueStageFiber
+import EValuesFactorization.ValueCountability
 import EValuesFactorization.CharacterSplitting
 import EValuesFactorization.CompatiblePoints
 import EValuesFactorization.HopfPointTower
+import EValuesFactorization.CoherentTorsorCharts
+import EValuesFactorization.SplitHopfTensor
 import EValuesFactorization.CoverLift
 import EValuesFactorization.KummerCover
 import EValuesFactorization.KummerDeck
@@ -40,4 +43,8 @@ import EValuesFactorization.Ramification
 import EValuesFactorization.HorizontalPrimes
 import EValuesFactorization.FieldUnitRoots
 import EValuesFactorization.TameUnitRoots
+import EValuesFactorization.GaussNorm
+import EValuesFactorization.TateDiskUnits
+import EValuesFactorization.ExponentialSquarefree
+import EValuesFactorization.LogIntegral
 import EValuesFactorization.NonFactorial
