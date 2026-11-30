@@ -4,5 +4,7 @@ import EValuesFactorization.Stages
 import EValuesFactorization.ScalarStages
 import EValuesFactorization.LaurentElimination
 import EValuesFactorization.Lattice
+import EValuesFactorization.ScalarPrime
+import EValuesFactorization.TensorStages
 import EValuesFactorization.Ramification
 import EValuesFactorization.FieldUnitRoots
