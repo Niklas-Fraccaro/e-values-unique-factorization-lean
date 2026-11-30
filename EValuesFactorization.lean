@@ -5,6 +5,7 @@ import EValuesFactorization.ScalarStages
 import EValuesFactorization.LaurentElimination
 import EValuesFactorization.Lattice
 import EValuesFactorization.LatticeFlat
+import EValuesFactorization.LatticeSmooth
 import EValuesFactorization.ScalarPrime
 import EValuesFactorization.Ritt
 import EValuesFactorization.RittUnique
@@ -15,6 +16,7 @@ import EValuesFactorization.FractionalBound
 import EValuesFactorization.RittLaurent
 import EValuesFactorization.TensorStages
 import EValuesFactorization.GeometricIntegrality
+import EValuesFactorization.GeometricStageFactorial
 import EValuesFactorization.TensorContent
 import EValuesFactorization.TensorDecompositionUnion
 import EValuesFactorization.TensorFactorialUnion
@@ -22,13 +24,20 @@ import EValuesFactorization.TensorLocalization
 import EValuesFactorization.LocalizedUnits
 import EValuesFactorization.ValueTensorFactorization
 import EValuesFactorization.ValueEvaluation
+import EValuesFactorization.StrictValueEvaluation
+import EValuesFactorization.ValueStageFiber
 import EValuesFactorization.CharacterSplitting
+import EValuesFactorization.CompatiblePoints
+import EValuesFactorization.HopfPointTower
 import EValuesFactorization.CoverLift
 import EValuesFactorization.KummerCover
+import EValuesFactorization.KummerDeck
 import EValuesFactorization.DifferentialCover
 import EValuesFactorization.CoverRealization
 import EValuesFactorization.CoverPoint
 import EValuesFactorization.CoverStage
 import EValuesFactorization.Ramification
+import EValuesFactorization.HorizontalPrimes
 import EValuesFactorization.FieldUnitRoots
+import EValuesFactorization.TameUnitRoots
 import EValuesFactorization.NonFactorial
