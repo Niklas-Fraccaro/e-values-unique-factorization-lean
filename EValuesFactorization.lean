@@ -49,6 +49,7 @@ import EValuesFactorization.PVEquivTransport
 import EValuesFactorization.CoherentTorsorCharts
 import EValuesFactorization.SplitHopfTensor
 import EValuesFactorization.FirstOrderCharacter
+import EValuesFactorization.FirstOrderExponentialValues
 import EValuesFactorization.NormalizedExponentials
 import EValuesFactorization.CharacterHopfAlgebra
 import EValuesFactorization.CharacterPhases
@@ -57,6 +58,7 @@ import EValuesFactorization.CoverLift
 import EValuesFactorization.KummerCover
 import EValuesFactorization.KummerDeck
 import EValuesFactorization.RamifiedDeckAction
+import EValuesFactorization.RamifiedDeckDerivation
 import EValuesFactorization.DifferentialCover
 import EValuesFactorization.CoverRealization
 import EValuesFactorization.RamifiedRelativeStage
@@ -67,7 +69,10 @@ import EValuesFactorization.WidePVValueFiber
 import EValuesFactorization.WideFrobeniusCofinality
 import EValuesFactorization.StrictFrobeniusCofinality
 import EValuesFactorization.WideCommonRamification
+import EValuesFactorization.CofinalExponentialUnits
 import EValuesFactorization.WideRamificationBaseChange
+import EValuesFactorization.PVCommonDegreeTransition
+import EValuesFactorization.WidePVGroup
 import EValuesFactorization.CoverPoint
 import EValuesFactorization.CoverStage
 import EValuesFactorization.Ramification
@@ -75,6 +80,7 @@ import EValuesFactorization.HorizontalPrimes
 import EValuesFactorization.EtaleTriviality
 import EValuesFactorization.EtaleStageDescent
 import EValuesFactorization.EtaleStageMorphisms
+import EValuesFactorization.EtaleStageSplitting
 import EValuesFactorization.FieldUnitRoots
 import EValuesFactorization.TameUnitRoots
 import EValuesFactorization.GaussNorm
@@ -89,6 +95,7 @@ import EValuesFactorization.FiniteProductTorsorChart
 import EValuesFactorization.TensorPolynomialCoordinates
 import EValuesFactorization.TameAbelianTorsor
 import EValuesFactorization.ProductMuHopfModel
+import EValuesFactorization.FormalPowerSeriesRoot
 import EValuesFactorization.ExponentialSquarefree
 import EValuesFactorization.LogIntegral
 import EValuesFactorization.LogIntegralObstruction
