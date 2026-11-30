@@ -42,8 +42,13 @@ import EValuesFactorization.CharacterSplitting
 import EValuesFactorization.CompatiblePoints
 import EValuesFactorization.HopfPointTower
 import EValuesFactorization.PVTransition
+import EValuesFactorization.PVConstantBaseChange
+import EValuesFactorization.PVConstantsTorsor
 import EValuesFactorization.CoherentTorsorCharts
 import EValuesFactorization.SplitHopfTensor
+import EValuesFactorization.FirstOrderCharacter
+import EValuesFactorization.NormalizedExponentials
+import EValuesFactorization.CharacterHopfAlgebra
 import EValuesFactorization.CoverLift
 import EValuesFactorization.KummerCover
 import EValuesFactorization.KummerDeck
@@ -67,6 +72,7 @@ import EValuesFactorization.RankOneProjective
 import EValuesFactorization.AnalyticKummerTorsor
 import EValuesFactorization.CyclicHopfModel
 import EValuesFactorization.KummerTorsorProduct
+import EValuesFactorization.FiniteProductTorsorChart
 import EValuesFactorization.ExponentialSquarefree
 import EValuesFactorization.LogIntegral
 import EValuesFactorization.LogIntegralObstruction
@@ -75,4 +81,7 @@ import EValuesFactorization.DifferentialTrace
 import EValuesFactorization.DifferentialRationalPole
 import EValuesFactorization.FormalExponentialAlgebraIndependence
 import EValuesFactorization.TranscendenceOfAntiderivative
+import EValuesFactorization.FormalLogIntegralTranscendence
+import EValuesFactorization.PolynomialValueFiber
+import EValuesFactorization.PolynomialLaurentStage
 import EValuesFactorization.NonFactorial

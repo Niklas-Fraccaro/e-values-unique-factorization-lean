@@ -89,6 +89,24 @@ def wideLaurentTaylor : WidePunctured →ₐ[k₀] LaurentSeries k₀ :=
 theorem wideLaurentTaylor_injective : Function.Injective wideLaurentTaylor :=
   (stage16_localizedLaurentAlgHom_injective k₀ M₀ le_rfl).comp widePuncturedAsFraction_injective
 
+/-- The Laurent realization of an entire E-function is its literal factorial Taylor series. -/
+theorem wideLaurentTaylor_restrictWide_factorial {f : ℂ → ℂ} (hf : IsWideEFunction f)
+    {a : ℕ → WideE.AlgebraicComplex} (ha : HasFactorialExpansion f a) :
+    wideLaurentTaylor (restrictWide hf) =
+      HahnSeries.ofPowerSeries ℤ WideE.AlgebraicComplex
+        (PowerSeries.mk fun n => a n / (n.factorial : WideE.AlgebraicComplex)) := by
+  change stage16_localizedLaurentAlgHom k₀ M₀ le_rfl
+    (widePuncturedAsFraction (restrictWide hf)) = _
+  rw [widePuncturedAsFraction_restrictWide, stage16_localizedLaurent_algebraMap,
+    stage14_subfieldEntireLaurentAlgHom_apply]
+  have h : wideEntireRepresentative hf = taylorRealization f hf.differentiable ha :=
+    Subtype.ext (Subtype.ext rfl)
+  rw [h]
+  congr 1
+  ext n
+  rw [PowerSeries.coeff_mk]
+  exact congrArg ((↑) : WideE.AlgebraicComplex → ℂ) (taylorRealization_coeff hf.differentiable ha n)
+
 @[simp] theorem wideLaurentTaylor_C (c : k₀) :
     wideLaurentTaylor (puncturedLaurentEmbedding (C c)) = HahnSeries.C c := by
   have h : puncturedLaurentEmbedding (C c) = algebraMap WideE.AlgebraicComplex WidePunctured c :=
