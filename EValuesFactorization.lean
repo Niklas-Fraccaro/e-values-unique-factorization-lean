@@ -27,9 +27,14 @@ import EValuesFactorization.ValueEvaluation
 import EValuesFactorization.StrictValueEvaluation
 import EValuesFactorization.ValueStageFiber
 import EValuesFactorization.ValueCountability
+import EValuesFactorization.FiniteDifferentialStages
+import EValuesFactorization.WideStageValues
+import EValuesFactorization.ValueTensorStages
+import EValuesFactorization.WideLaurentTaylor
 import EValuesFactorization.CharacterSplitting
 import EValuesFactorization.CompatiblePoints
 import EValuesFactorization.HopfPointTower
+import EValuesFactorization.PVTransition
 import EValuesFactorization.CoherentTorsorCharts
 import EValuesFactorization.SplitHopfTensor
 import EValuesFactorization.CoverLift
@@ -41,6 +46,7 @@ import EValuesFactorization.CoverPoint
 import EValuesFactorization.CoverStage
 import EValuesFactorization.Ramification
 import EValuesFactorization.HorizontalPrimes
+import EValuesFactorization.EtaleTriviality
 import EValuesFactorization.FieldUnitRoots
 import EValuesFactorization.TameUnitRoots
 import EValuesFactorization.GaussNorm

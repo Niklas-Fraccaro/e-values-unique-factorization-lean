@@ -15,6 +15,27 @@ local notation "π₀" => (T 1 - 1 : R₀)
 
 local instance wideStageFiberRing (S : Subalgebra R₀ WidePunctured) : CommRing S := S.toCommRing
 
+set_option synthInstance.maxHeartbeats 120000 in
+/-- A generated Laurent algebra is differential once derivatives of its
+generators lie in the algebra. -/
+theorem widePunctured_adjoin_stable (s : Set WidePunctured)
+    (h : ∀ x ∈ s, widePuncturedDerivation x ∈ Algebra.adjoin R₀ s) :
+    ∀ x ∈ Algebra.adjoin R₀ s, widePuncturedDerivation x ∈ Algebra.adjoin R₀ s := by
+  let S := Algebra.adjoin R₀ s
+  intro x hx
+  induction hx using Algebra.adjoin_induction with
+  | mem x hx => exact h x hx
+  | algebraMap r =>
+    change widePuncturedDerivation (puncturedLaurentEmbedding r) ∈ S
+    rw [puncturedLaurentEmbedding_derivation]
+    exact S.algebraMap_mem _
+  | add x y _ _ hx hy =>
+    rw [map_add]
+    exact S.add_mem hx hy
+  | mul x y hx hy hdx hdy =>
+    rw [widePuncturedDerivation_mul]
+    exact S.add_mem (S.mul_mem hdx hy) (S.mul_mem hx hdy)
+
 /-- Numerical evaluation on a subalgebra containing the Laurent scalars. -/
 def wideStageEvaluation (S : Subalgebra R₀ WidePunctured) : S →+* WideE.valueSubring :=
   wideLaurentEvaluation.comp S.val.toRingHom
