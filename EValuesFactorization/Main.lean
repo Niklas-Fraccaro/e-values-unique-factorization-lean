@@ -1,4 +1,6 @@
 import EValuesFactorization.Mixed
+import EValuesFactorization.RittUnique
+import EValuesFactorization.TensorContent
 import EValuesFactorization.Values
 
 /-! The conditional factorization results for the actual rings of E-values. -/
@@ -96,5 +98,38 @@ theorem strict_existsUnique_mixedFactorization [UniqueFactorizationMonoid Strict
     ∃! s, IsMixedFactorization (liftSimpleClass exponentialToStrict SimpleClassOnLine) x s :=
   existsUnique_mixedFactorization_of_localization exponentialToStrict_injective
     content intersection units SimpleClassOnLine ritt x
+
+section TensorDecomposition
+
+open scoped TensorProduct
+
+local notation "k" => WideE.AlgebraicComplex
+local notation "B" => exponentialAlgebra
+
+local instance descentExponentialAlgebra : Algebra k B := exponentialAlgebra.algebra
+local instance descentExponentialModule : Module k B := exponentialAlgebra.algebra.toModule
+
+set_option synthInstance.maxHeartbeats 120000 in
+set_option maxHeartbeats 1000000 in
+/-- The tensor decomposition supplies both content and scalar intersection for the descent. -/
+theorem existsUnique_mixedFactorization_of_tensorDecomposition
+    {C : Type} [CommRing C] [Algebra k C]
+    {E : Type*} [CommRing E] [IsDomain E] [Algebra B E]
+    [IsDomain (Localization (scalarDenominators (algebraMap B E)))]
+    [UniqueFactorizationMonoid (Localization (scalarDenominators (algebraMap B E)))]
+    (hf : Function.Injective (algebraMap B E)) (e : (B ⊗[k] C) ≃ₐ[B] E)
+    (hgeo : ∀ (K : Type) [Field K] [Algebra k K], IsDomain (K ⊗[k] C))
+    (units : LocalizedScalarUnits (algebraMap B E))
+    (ritt : ∀ b : FactorClasses B, ∃ s, IsMixedFactorization SimpleClassOnLine b s)
+    (x : FactorClasses E) :
+    ∃! s, IsMixedFactorization (liftSimpleClass (algebraMap B E) SimpleClassOnLine) x s := by
+  letI := hgeo k
+  letI : Nontrivial C := (Algebra.TensorProduct.lid k C).injective.nontrivial
+  exact existsUnique_mixedFactorization_of_localization hf
+    (content_of_tensorDecomposition e (exponentialTensorContent hgeo))
+    (scalarIntersection_of_tensorDecomposition e)
+    units SimpleClassOnLine (fun b => ritt_existsUnique_mixedFactorization (ritt b)) x
+
+end TensorDecomposition
 
 end EValuesFactorization

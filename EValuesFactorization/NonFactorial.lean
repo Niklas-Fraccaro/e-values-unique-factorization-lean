@@ -9,7 +9,8 @@ noncomputable section
 namespace EValuesFactorization
 
 local notation "k" => WideE.AlgebraicComplex
-local instance : Algebra k exponentialAlgebra := exponentialAlgebra.algebra
+local instance nonFactorialExponentialAlgebra : Algebra k exponentialAlgebra :=
+  exponentialAlgebra.algebra
 
 private def dyadic (n : ℕ) : k := (1 / 2 : k) ^ n
 
