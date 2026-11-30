@@ -7,5 +7,10 @@ name = "wideE"
 git = "https://github.com/Niklas-Fraccaro/wide-e-values-lean.git"
 rev = "cfa133640c1100e3dae4fecf6d8aa3d132542285"
 
+[[require]]
+name = "wideEIntegralClosed"
+git = "https://github.com/Niklas-Fraccaro/wide-e-values-integral-closedness-lean.git"
+rev = "efd14d869c5c3473662453894c4f93ded4da2f6f"
+
 [[lean_lib]]
 name = "EValuesFactorization"
