@@ -59,6 +59,7 @@ import EValuesFactorization.KummerCover
 import EValuesFactorization.KummerDeck
 import EValuesFactorization.RamifiedDeckAction
 import EValuesFactorization.RamifiedDeckDerivation
+import EValuesFactorization.RamifiedDeckClassification
 import EValuesFactorization.DifferentialCover
 import EValuesFactorization.CoverRealization
 import EValuesFactorization.RamifiedRelativeStage
@@ -73,6 +74,8 @@ import EValuesFactorization.CofinalExponentialUnits
 import EValuesFactorization.WideRamificationBaseChange
 import EValuesFactorization.PVCommonDegreeTransition
 import EValuesFactorization.WidePVGroup
+import EValuesFactorization.WidePVValueAlgebra
+import EValuesFactorization.WidePVMarkedChart
 import EValuesFactorization.CoverPoint
 import EValuesFactorization.CoverStage
 import EValuesFactorization.Ramification
@@ -82,6 +85,7 @@ import EValuesFactorization.EtaleStageDescent
 import EValuesFactorization.EtaleStageMorphisms
 import EValuesFactorization.EtaleStageSplitting
 import EValuesFactorization.FieldUnitRoots
+import EValuesFactorization.FractionDivisorGroup
 import EValuesFactorization.TameUnitRoots
 import EValuesFactorization.GaussNorm
 import EValuesFactorization.TateDiskUnits
@@ -96,6 +100,8 @@ import EValuesFactorization.TensorPolynomialCoordinates
 import EValuesFactorization.TameAbelianTorsor
 import EValuesFactorization.ProductMuHopfModel
 import EValuesFactorization.FormalPowerSeriesRoot
+import EValuesFactorization.TateDiskTaylor
+import EValuesFactorization.TateLaurentTaylor
 import EValuesFactorization.ExponentialSquarefree
 import EValuesFactorization.LogIntegral
 import EValuesFactorization.LogIntegralObstruction
