@@ -20,6 +20,8 @@ run_cmd do
     ``exponentialSubgroup_factorial,
     ``exponentialSubgroupExtension_free,
     ``exponentialSubgroupExtension_faithfullyFlat,
+    ``exponentialSubgroupFullExtension_free,
+    ``exponentialSubgroup_dvd_iff,
     ``exponentialSubgroup_gcd_map_associated,
     ``dvd_exponentialSubgroup_gcd_iff,
     ``exists_exponential_finset_gcd,
@@ -36,6 +38,15 @@ run_cmd do
     ``SimpleClassOnLine.dvd_component,
     ``ritt_mixedFactorization_unique,
     ``ritt_existsUnique_mixedFactorization,
+    ``exists_irreducible_prod_of_length_bound,
+    ``ritt_existsUnique_of_stageFactorBound,
+    ``dividedExponentsEquiv,
+    ``exists_dividedExponents_of_finset,
+    ``exists_rep_in_span_of_dvd_stage,
+    ``exponentialStageClassMap_injective,
+    ``exists_dividedExponents_factorization,
+    ``ritt_existsUnique_of_dividedLatticeBound,
+    ``exists_fullSpan_stage_irreducible,
     ``IsSimpleOnLine.not_irreducible,
     ``strict_not_uniqueFactorizationMonoid,
     ``wide_not_uniqueFactorizationMonoid,
@@ -44,6 +55,9 @@ run_cmd do
     ``scalarIntersection_of_tensorDecomposition,
     ``exponentialTensorContent,
     ``content_of_tensorDecomposition,
+    ``tensorProduct_isDomain_of_isAlgClosed,
+    ``isDomain_of_tensorDecomposition_right,
+    ``exponentialTensorContent_of_isDomain,
     ``gcd_map_associated_of_goingDown,
     ``factorEquiv,
     ``prime_of_irreducible_of_factorEquiv,
@@ -54,12 +68,20 @@ run_cmd do
     ``wide_existsUnique_mixedFactorization,
     ``strict_existsUnique_mixedFactorization,
     ``existsUnique_mixedFactorization_of_tensorDecomposition,
+    ``existsUnique_mixedFactorization_of_algebraicComplex_tensorDecomposition,
     ``uniqueFactorizationMonoid_of_primeStages,
     ``prime_tensorProduct_of_field_baseChange,
     ``exists_const_coverMultiplier,
     ``coverStep_pow_eq_one_of_lift,
     ``coverCyclicAction_semiconj,
     ``coverSemidirectKernelEquiv,
+    ``kummerRefinement_finiteEtale,
+    ``exists_kummerRefinement_multiplierLift,
+    ``algHom_eq_constant_of_etale_and_preconnected,
+    ``tensorLeft_finiteEtale,
+    ``existsUnique_derivation_of_formallyEtale,
+    ``eq_top_of_differentialIdeal_of_integral,
+    ``containConstants_of_integral_fraction_extension,
     ``prime_of_irreducible_of_factorialStages,
     ``exponentialEliminationCoefficient_ne_zero,
     ``exists_empty_stage_of_no_compatible_pair,
@@ -71,9 +93,12 @@ run_cmd do
     ``normalization_of_tensor_model,
     ``mem_units_image_iff_all_positive_powers,
     ``unit_power_surjective_of_exponential_units]
+  let env ← getEnv
+  let mut state : CollectAxioms.State := {}
   for endpoint in endpoints do
-    let axioms ← collectAxioms endpoint
-    let extra := axioms.filter (fun name => !allowed.contains name)
+    let (_, next) := ((CollectAxioms.collect endpoint).run env).run state
+    state := next
+    let extra := state.axioms.filter (fun name => !allowed.contains name)
     unless extra.isEmpty do
       throwError m!"{endpoint} depends on unexpected axioms {extra.toList}"
   logInfo m!"Checked the axioms of {endpoints.size} declarations."

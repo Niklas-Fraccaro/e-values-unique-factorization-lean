@@ -1,7 +1,7 @@
 import EValuesFactorization.ExponentialIndependence
 import EValuesFactorization.ScalarPrime
 import EValuesFactorization.ScalarStages
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.UniqueFactorizationDomain.GCDMonoid
 
 /-! A larger exponential lattice algebra is free over a smaller one, with a
@@ -157,6 +157,47 @@ theorem exponentialSubgroup_gcd_map_associated {H J : AddSubgroup k} (h : H ≤ 
 /-- The inclusion of a stage into the full exponential coefficient algebra. -/
 abbrev exponentialSubgroupToAlgebra (H : AddSubgroup k) :=
   Subalgebra.inclusion (exponentialSubgroupAlgebra_le H)
+
+local instance latticeFlatExponentialAlgebra : Algebra k exponentialAlgebra :=
+  exponentialAlgebra.algebra
+
+/-- The full exponential algebra as an algebra over an exponent subgroup. -/
+def exponentialSubgroupFullExtension (H : AddSubgroup k) :
+    Algebra (exponentialSubgroupAlgebra H) exponentialAlgebra :=
+  (exponentialSubgroupToAlgebra H).toRingHom.toAlgebra
+
+/-- Coset monomials also give a basis for the full coefficient algebra. -/
+theorem exponentialSubgroupFullExtension_free (H : AddSubgroup k) :
+    @Module.Free (exponentialSubgroupAlgebra H) exponentialAlgebra _ _
+      (exponentialSubgroupFullExtension H).toModule := by
+  letI : Algebra (exponentialSubgroupAlgebra H) exponentialAlgebra :=
+    exponentialSubgroupFullExtension H
+  apply free_of_coset_monomials H
+    (exponentialSubgroupEquiv H exponentialIndependence).toRingEquiv
+    algebraicExponentialGroupAlgebraEquiv.toRingEquiv
+  intro p
+  exact Subtype.ext rfl
+
+/-- Divisibility of two elements of a lattice stage can be tested in the full coefficient ring. -/
+theorem exponentialSubgroup_dvd_iff (H : AddSubgroup k) (a b : exponentialSubgroupAlgebra H) :
+    exponentialSubgroupToAlgebra H a ∣ exponentialSubgroupToAlgebra H b ↔ a ∣ b := by
+  let A := exponentialSubgroupAlgebra H
+  letI : Algebra A exponentialAlgebra := exponentialSubgroupFullExtension H
+  letI : Module A exponentialAlgebra := (exponentialSubgroupFullExtension H).toModule
+  letI : Module.Free A exponentialAlgebra := exponentialSubgroupFullExtension_free H
+  let j : A →+* exponentialAlgebra := algebraMap A exponentialAlgebra
+  change j a ∣ j b ↔ a ∣ b
+  constructor
+  · intro h
+    let I : Ideal A := Ideal.span {a}
+    have hb : b ∈ (I.map j).comap j := by
+      change j b ∈ (Ideal.span ({a} : Set A)).map j
+      rw [Ideal.map_span, Set.image_singleton]
+      exact Ideal.mem_span_singleton.mpr h
+    have heq : (I.map j).comap j = I := I.comap_map_eq_self_of_faithfullyFlat
+    rw [heq] at hb
+    exact Ideal.mem_span_singleton.mp hb
+  · exact map_dvd j
 
 /-- A gcd computed in a finite lattice stage is a gcd in the full coefficient algebra. -/
 theorem dvd_exponentialSubgroup_gcd_iff {H : AddSubgroup k} (hH : H.FG)

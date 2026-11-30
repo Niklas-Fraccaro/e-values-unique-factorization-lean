@@ -1,4 +1,5 @@
 import EValuesFactorization.Mixed
+import EValuesFactorization.RittExistence
 import EValuesFactorization.RittUnique
 import EValuesFactorization.TensorContent
 import EValuesFactorization.Values
@@ -129,6 +130,25 @@ theorem existsUnique_mixedFactorization_of_tensorDecomposition
     (content_of_tensorDecomposition e (exponentialTensorContent hgeo))
     (scalarIntersection_of_tensorDecomposition e)
     units SimpleClassOnLine (fun b => ritt_existsUnique_mixedFactorization (ritt b)) x
+
+set_option synthInstance.maxHeartbeats 120000 in
+set_option maxHeartbeats 1000000 in
+/-- Over the algebraic numbers the tensor decomposition of a domain supplies
+the scalar content and intersection without a separate base-change hypothesis. -/
+theorem existsUnique_mixedFactorization_of_algebraicComplex_tensorDecomposition
+    {C : Type} [CommRing C] [Algebra k C]
+    {E : Type*} [CommRing E] [IsDomain E] [Algebra B E]
+    [IsDomain (Localization (scalarDenominators (algebraMap B E)))]
+    [UniqueFactorizationMonoid (Localization (scalarDenominators (algebraMap B E)))]
+    (hf : Function.Injective (algebraMap B E)) (e : (B ⊗[k] C) ≃ₐ[B] E)
+    (units : LocalizedScalarUnits (algebraMap B E)) (bound : ExponentialStageFactorBound)
+    (x : FactorClasses E) :
+    ∃! s, IsMixedFactorization (liftSimpleClass (algebraMap B E) SimpleClassOnLine) x s := by
+  letI : IsDomain C := isDomain_of_tensorDecomposition_right e
+  exact existsUnique_mixedFactorization_of_localization hf
+    (content_of_tensorDecomposition e exponentialTensorContent_of_isDomain)
+    (scalarIntersection_of_tensorDecomposition e) units SimpleClassOnLine
+    (ritt_existsUnique_of_stageFactorBound bound) x
 
 end TensorDecomposition
 

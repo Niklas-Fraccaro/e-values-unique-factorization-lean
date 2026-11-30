@@ -8,9 +8,15 @@ import EValuesFactorization.LatticeFlat
 import EValuesFactorization.ScalarPrime
 import EValuesFactorization.Ritt
 import EValuesFactorization.RittUnique
+import EValuesFactorization.RittExistence
+import EValuesFactorization.RittRefinement
+import EValuesFactorization.RittSupportLattice
 import EValuesFactorization.TensorStages
+import EValuesFactorization.GeometricIntegrality
 import EValuesFactorization.TensorContent
 import EValuesFactorization.CoverLift
+import EValuesFactorization.KummerCover
+import EValuesFactorization.DifferentialCover
 import EValuesFactorization.Ramification
 import EValuesFactorization.FieldUnitRoots
 import EValuesFactorization.NonFactorial

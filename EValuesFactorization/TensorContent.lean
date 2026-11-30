@@ -1,4 +1,5 @@
 import EValuesFactorization.Coefficients
+import EValuesFactorization.GeometricIntegrality
 import EValuesFactorization.LatticeFlat
 import EValuesFactorization.TensorStages
 
@@ -23,19 +24,8 @@ private abbrev tensorStageMap (h : A ≤ B) : A ⊗[k] C →ₐ[k] B ⊗[k] C :=
 private theorem tensorStage_repr (b : Basis ι k C)
     (h : A ≤ B) (z : A ⊗[k] C) (i : ι) :
     (b.baseChange B).repr (tensorStageMap h z) i =
-      Subalgebra.inclusion h ((b.baseChange A).repr z i) := by
-  let f : A ⊗[k] C →ₐ[k] B ⊗[k] C := tensorStageMap h
-  change (b.baseChange B).repr (f z) i = _
-  induction z using TensorProduct.induction_on with
-  | zero =>
-    have hf : f (0 : A ⊗[k] C) = 0 := f.map_zero'
-    simp only [hf, LinearEquiv.map_zero, Finsupp.zero_apply]
-    exact (Subalgebra.inclusion h).map_zero'.symm
-  | tmul x c => simp [f, Algebra.smul_def]
-  | add x y hx hy =>
-    have hf : f (x + y) = f x + f y := f.map_add' x y
-    simp only [hf, LinearEquiv.map_add, Finsupp.add_apply, hx, hy]
-    exact ((Subalgebra.inclusion h).map_add' _ _).symm
+      Subalgebra.inclusion h ((b.baseChange A).repr z i) :=
+  tensorProduct_baseChange_repr_map b (Subalgebra.inclusion h) z i
 
 private theorem tensorStage_preimage (b : Basis ι k C)
     (h : A ≤ B) (z : B ⊗[k] C)
@@ -188,6 +178,14 @@ def exponentialTensorContent {C : Type} [CommRing C] [Algebra k₀ C]
     exact ⟨⟨H, hH⟩, fun x hx => hz ⟨x, hx⟩⟩
   · intro H _ s p a
     exact dvd_exponentialSubgroup_gcd_iff H.property s p a
+
+set_option synthInstance.maxHeartbeats 120000 in
+set_option maxHeartbeats 1000000 in
+/-- A domain over the algebraic numbers supplies the geometric input to Proposition 11. -/
+def exponentialTensorContent_of_isDomain {C : Type} [CommRing C] [IsDomain C] [Algebra k₀ C] :
+    Content (B := B₀) (E := B₀ ⊗[k₀] C) (algebraMap B₀ (B₀ ⊗[k₀] C)) := by
+  letI : IsAlgClosed k₀ := IsAlgClosure.isAlgClosed ℚ
+  exact exponentialTensorContent (fun _ _ _ => tensorProduct_isDomain_of_isAlgClosed)
 
 end
 
