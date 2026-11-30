@@ -8,3 +8,4 @@ import EValuesFactorization.ScalarPrime
 import EValuesFactorization.TensorStages
 import EValuesFactorization.Ramification
 import EValuesFactorization.FieldUnitRoots
+import EValuesFactorization.NonFactorial

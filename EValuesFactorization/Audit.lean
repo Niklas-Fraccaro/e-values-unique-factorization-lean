@@ -10,6 +10,7 @@ run_cmd do
   let endpoints := #[
     ``exponentialAlgebra_eq_adjoin,
     ``exponentialEquiv,
+    ``algebraicExponentialGroupAlgebraEquiv,
     ``exponentialToStrict_injective,
     ``exponentialToWide_injective,
     ``exists_fg_exponentialSubgroupAlgebra,
@@ -18,6 +19,10 @@ run_cmd do
     ``uniqueFactorizationMonoid_of_isLocalization,
     ``exponentialSubgroup_factorial,
     ``prime_of_irreducible_exponential,
+    ``prime_of_irreducible_in_exponentialAlgebra,
+    ``IsSimpleOnLine.not_irreducible,
+    ``strict_not_uniqueFactorizationMonoid,
+    ``wide_not_uniqueFactorizationMonoid,
     ``scalar_dvd_iff_dvd_coefficientGcd,
     ``coefficientGcd_mul_of_prime_image,
     ``scalarIntersection_of_tensorDecomposition,
