@@ -1,4 +1,5 @@
 import EValuesFactorization.ValueStageFiber
+import EValuesFactorization.StrictValueEvaluation
 import WideEIntegralClosed.BroadFrobenius
 import WideEIntegralClosed.Determinant
 import AlgebraicScalarExponential
@@ -32,9 +33,9 @@ private theorem wideFrobeniusMatrix_det_eval (F : BroadArithmeticFrame ι) (z : 
   rw [RingHom.map_det (puncturedEvaluation z).toRingHom]
   congr 1
 
-/-- A broad prefactor has inverse determinant in the same Laurent E-class. -/
-theorem wideFrobeniusMatrix_isUnit_det (F : BroadArithmeticFrame ι) :
-    IsUnit (wideFrobeniusMatrix F).det := by
+/-- Even for broad prefactors the inverse determinant is a Laurent strict E-function. -/
+theorem exists_wideFrobenius_strictInvDet (F : BroadArithmeticFrame ι) :
+    ∃ g : WidePunctured, HasStrictNumerator g.val ∧ (wideFrobeniusMatrix F).det * g = 1 := by
   let A := F.amplitudes.map (subfieldEntireFunctionAlgebra k₀).val
   have hdet : IsWideEFunction A.det.val := wideE_entireMatrix_det A F.broad
   have hnonzero (z : ℂ) (hz : z ≠ 0) : A.det.val z ≠ 0 := by
@@ -43,10 +44,10 @@ theorem wideFrobeniusMatrix_isUnit_det (F : BroadArithmeticFrame ι) :
       F.amplitudes F.frame_equation F.invertible_at_one z hz
   obtain ⟨m, c, a, hc, hform⟩ := wideE_origin_only_zeros_exp_form hdet hnonzero
   let f (z : ℂ) := (c⁻¹ : WideE.AlgebraicComplex).val * Complex.exp ((-a : WideE.AlgebraicComplex).val * z)
-  have hf : IsWideEFunction f :=
-    isWideEFunction_of_strict (algebraic_scalar_exp_isStrictEFunction c⁻¹ (-a))
+  have hs : IsStrictEFunction f := algebraic_scalar_exp_isStrictEFunction c⁻¹ (-a)
+  have hf : IsWideEFunction f := isWideEFunction_of_strict hs
   let g : WidePunctured := ⟨fun z => f z / (z : ℂ) ^ m, ⟨f, hf, m, fun _ => rfl⟩⟩
-  refine isUnit_iff_exists_inv.mpr ⟨g, ?_⟩
+  refine ⟨g, ⟨f, hs, m, fun _ => rfl⟩, ?_⟩
   apply Subtype.ext
   funext z
   change puncturedEvaluation z ((wideFrobeniusMatrix F).det * g) = 1
@@ -67,6 +68,12 @@ theorem wideFrobeniusMatrix_isUnit_det (F : BroadArithmeticFrame ι) :
   field_simp [hc', z.ne_zero, Complex.exp_ne_zero]
   ring
 
+/-- A broad prefactor has inverse determinant in the same Laurent E-class. -/
+theorem wideFrobeniusMatrix_isUnit_det (F : BroadArithmeticFrame ι) :
+    IsUnit (wideFrobeniusMatrix F).det := by
+  obtain ⟨g, _, hg⟩ := exists_wideFrobenius_strictInvDet F
+  exact isUnit_iff_exists_inv.mpr ⟨g, hg⟩
+
 private def wideFrobeniusEntries (F : BroadArithmeticFrame ι) : Set WidePunctured :=
   Set.range fun ij : ι × ι => wideFrobeniusMatrix F ij.1 ij.2
 
@@ -76,6 +83,16 @@ def wideFrobeniusDetUnit (F : BroadArithmeticFrame ι) : WidePuncturedˣ :=
 @[simp] theorem wideFrobeniusDetUnit_val (F : BroadArithmeticFrame ι) :
     (wideFrobeniusDetUnit F : WidePunctured) = (wideFrobeniusMatrix F).det :=
   (wideFrobeniusMatrix_isUnit_det F).unit_spec
+
+theorem wideFrobeniusDetUnit_inv_strict (F : BroadArithmeticFrame ι) :
+    HasStrictNumerator (((wideFrobeniusDetUnit F)⁻¹ : WidePuncturedˣ).val).val := by
+  obtain ⟨g, hs, hg⟩ := exists_wideFrobenius_strictInvDet F
+  let u := wideFrobeniusDetUnit F
+  have h : (u : WidePunctured) * g = 1 := by
+    rw [show (u : WidePunctured) = (wideFrobeniusMatrix F).det from wideFrobeniusDetUnit_val F]
+    exact hg
+  have he : g = (↑u⁻¹ : WidePunctured) := u.isUnit.mul_right_inj.mp (h.trans (Units.mul_inv u).symm)
+  exact he ▸ hs
 
 /-- The algebra of the arithmetic prefactor, before adjoining ramification
 and the logarithm. -/

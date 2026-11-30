@@ -31,8 +31,11 @@ import EValuesFactorization.FiniteDifferentialStages
 import EValuesFactorization.WideStageValues
 import EValuesFactorization.ValueTensorStages
 import EValuesFactorization.WideLaurentTaylor
+import EValuesFactorization.WideLaurentDerivation
+import EValuesFactorization.WideStageFlat
 import EValuesFactorization.WideFrobeniusAlgebra
 import EValuesFactorization.WideRelativePV
+import EValuesFactorization.StrictFiniteFrames
 import EValuesFactorization.CharacterSplitting
 import EValuesFactorization.CompatiblePoints
 import EValuesFactorization.HopfPointTower
@@ -46,6 +49,7 @@ import EValuesFactorization.DifferentialCover
 import EValuesFactorization.CoverRealization
 import EValuesFactorization.RamifiedRelativeStage
 import EValuesFactorization.RamifiedStageRefinement
+import EValuesFactorization.RamifiedStageDerivation
 import EValuesFactorization.CoverPoint
 import EValuesFactorization.CoverStage
 import EValuesFactorization.Ramification
@@ -58,8 +62,11 @@ import EValuesFactorization.TateDiskUnits
 import EValuesFactorization.TateDiskDivision
 import EValuesFactorization.InvertibleIdeal
 import EValuesFactorization.RankOneProjective
+import EValuesFactorization.AnalyticKummerTorsor
 import EValuesFactorization.ExponentialSquarefree
 import EValuesFactorization.LogIntegral
 import EValuesFactorization.LogIntegralObstruction
 import EValuesFactorization.RationalExponentialIndependence
+import EValuesFactorization.DifferentialTrace
+import EValuesFactorization.DifferentialRationalPole
 import EValuesFactorization.NonFactorial
