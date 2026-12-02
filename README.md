@@ -18,21 +18,25 @@ checks each theorem with the hypotheses in its declaration.
 | Theorem 12 | [Horizontal height-one primes](EValuesFactorization/HorizontalPrimes.lean), [normalization and ramification in directed systems](EValuesFactorization/Ramification.lean), and [finite étale descent](EValuesFactorization/EtaleStageDescent.lean). [Split divisor transitions](EValuesFactorization/DivisorStageTransitions.lean) under the squarefree and disjoint support hypotheses. [Kummer quotients](EValuesFactorization/FractionPowerQuotients.lean) for rational function fields over algebraically closed fields. |
 | Lemma 16 | The value of the strict logarithmic integral at one is [transcendental over the fraction field of the exponential coefficient algebra](EValuesFactorization/LogIntegralValues.lean). |
 
-The main remaining inputs are the compatible torus and simply connected covers
-for the actual stages, their factoriality, and the geometric purity and finite
-étale classification used in Theorem 12.
+The main remaining inputs are the compatible numerical charts, the simply
+connected covers for the actual stages and their factoriality, and the geometric
+purity and finite étale classification used in Theorem 12.
 
-The [diagonal-block quotient](EValuesFactorization/BlockDiagonalCharacterTorus.lean)
-preserves the full character group and detects it on a split torus.
+[Compatible detecting tori](EValuesFactorization/DetectingTorusTower.lean) in the
+original affine groups preserve full character restriction along the tower.
+[The global Hopf splitting criterion](EValuesFactorization/GlobalCharacterSplit.lean)
+gives the tensor decomposition from compatible character retractions.
 [Polynomial coordinate unions](EValuesFactorization/PolynomialCoordinateUnion.lean)
 retain the variables of a chosen linear-coordinate stage.
 The [divisor limit](EValuesFactorization/FractionDivisorLimit.lean) assembles the
 stage divisor groups and [the ambient Kummer quotients](EValuesFactorization/FreeQuotientKummer.lean)
 compute reduction on a fixed free basis.
-[Finite Kummer pairing](EValuesFactorization/FiniteKummerPairing.lean) verifies
-the Galois action on finitely many independent radicals and its restriction maps.
+[Kummer pairing](EValuesFactorization/InfiniteKummerPairing.lean) computes the
+topological Galois group for an arbitrary independent family at a fixed exponent.
 [Generic Taylor solutions](EValuesFactorization/GenericODESolution.lean) transport
 an ordinary analytic solution to a completed Gauss field at each strict inner radius.
+[Finite abelian Hopf algebras](EValuesFactorization/FiniteAbelianHopfModel.lean)
+split into cyclic factors and admit sections after a tame power cover.
 
 The coefficient factorization follows the classical [Ritt normal form](https://doi.org/10.1090/S0002-9939-97-03919-1)
 and [fractional-power bound](https://doi.org/10.4064/aa-70-3-287-293).
