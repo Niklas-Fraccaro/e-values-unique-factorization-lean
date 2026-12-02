@@ -28,13 +28,17 @@ original affine groups preserve full character restriction along the tower.
 gives the tensor decomposition from compatible character retractions.
 [Polynomial coordinate unions](EValuesFactorization/PolynomialCoordinateUnion.lean)
 retain the variables of a chosen linear-coordinate stage.
+[Unitriangular logarithms](EValuesFactorization/UnitriangularLogarithm.lean)
+give compatible coordinates on the Lie algebras of unitriangular groups.
 The [divisor limit](EValuesFactorization/FractionDivisorLimit.lean) assembles the
 stage divisor groups and [the ambient Kummer quotients](EValuesFactorization/FreeQuotientKummer.lean)
 compute reduction on a fixed free basis.
-[Kummer pairing](EValuesFactorization/InfiniteKummerPairing.lean) computes the
-topological Galois group for an arbitrary independent family at a fixed exponent.
+[Kummer pairing](EValuesFactorization/MaximalAbelianRadicalClosure.lean) computes
+the profinite maximal abelian group from a free basis of the fraction-unit quotient.
 [Generic Taylor solutions](EValuesFactorization/GenericODESolution.lean) transport
 an ordinary analytic solution to a completed Gauss field at each strict inner radius.
+[Radius extraction](EValuesFactorization/TateLaurentRadiusExtraction.lean)
+recovers ordinary convergence from the normalized tame-cover branch.
 [Finite abelian Hopf algebras](EValuesFactorization/FiniteAbelianHopfModel.lean)
 split into cyclic factors and admit sections after a tame power cover.
 
