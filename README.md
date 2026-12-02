@@ -13,14 +13,16 @@ checks each theorem with the hypotheses in its declaration.
 | Paper result | Verified in Lean |
 | --- | --- |
 | Exponential coefficient ring | [Group-algebra identification](EValuesFactorization/ExponentialIndependence.lean), [Ritt factorization](EValuesFactorization/RittLaurent.lean), and [squarefreeness of $e-1$](EValuesFactorization/ExponentialSquarefree.lean). |
-| Theorem 2 | Ordinary [strict](EValuesFactorization/StrictValueEvaluation.lean) and [broad](EValuesFactorization/ValueEvaluation.lean) specialization. [Factorization](EValuesFactorization/ValueTensorFactorization.lean) for both actual rings given their tensor decomposition and factorial scalar localization. [Nonfactoriality argument](EValuesFactorization/NonFactorial.lean) from the descending exponential divisors. |
-| Theorem 9 | [Cofinal numerical PV stages](EValuesFactorization/WidePVValueAlgebra.lean), [common-degree marked chart transitions](EValuesFactorization/PVCommonDegreeMarkedFiber.lean), and [generation of the actual coefficient algebra by characters](EValuesFactorization/WidePVPhaseTower.lean). [Tame analytic and formal sections](EValuesFactorization/TameTorsorTaylorSection.lean) and [Fourier coefficient recovery](EValuesFactorization/FourierCoefficientRecovery.lean) for the finite abelian cover step. |
-| Theorem 12 | [Horizontal height-one primes](EValuesFactorization/HorizontalPrimes.lean), [normalization and ramification in directed systems](EValuesFactorization/Ramification.lean), and [finite étale descent](EValuesFactorization/EtaleStageDescent.lean). [Split divisor transitions](EValuesFactorization/DivisorStageTransitions.lean) under the squarefree and disjoint support hypotheses. [Kummer quotients](EValuesFactorization/FractionPowerQuotients.lean) for rational function fields over algebraically closed fields. |
+| Theorem 2 | Ordinary [strict](EValuesFactorization/StrictValueEvaluation.lean) and [broad](EValuesFactorization/ValueEvaluation.lean) specialization. The [localized units](EValuesFactorization/ValueFactorizationFromLocalization.lean) are the nonzero scalars in both classes. Mixed factorization and primality follow from factoriality of the scalar localizations. The [finite transition criterion](EValuesFactorization/TensorStageTransitionFactorial.lean) reduces this to factorial product stages and integral tensor complements at finite transitions. [Nonfactoriality argument](EValuesFactorization/NonFactorial.lean) from the descending exponential divisors. |
+| Propositions 3 and 5 | [Cofinal strict and broad PV stages](EValuesFactorization/ActualValueAlgebras.lean), [compatible marked charts](EValuesFactorization/WidePVCoherentTower.lean), and a [Hopf algebra on the numerical union](EValuesFactorization/WidePVNumericalHopfLimit.lean) that preserves its original complex evaluation. [Characters with prescribed phases](EValuesFactorization/WidePVActualCharacterPhases.lean) give the [tensor splitting of both value rings](EValuesFactorization/WidePVCharacterTensor.lean) over the exponential coefficient algebra. The compatible finite base changes are open. |
+| Theorem 9 | [Tame analytic and formal sections](EValuesFactorization/TameTorsorTaylorSection.lean) and [Fourier coefficient recovery](EValuesFactorization/FourierCoefficientRecovery.lean) for the finite abelian cover step. |
+| Theorem 12 | [Horizontal height-one primes](EValuesFactorization/HorizontalPrimes.lean), [normalization and ramification in directed systems](EValuesFactorization/Ramification.lean), and [finite étale descent](EValuesFactorization/EtaleStageDescent.lean). [Divisor transitions](EValuesFactorization/SplitTensorDivisorTransitions.lean) for split factorial Laurent and geometric stages. [Kummer quotients](EValuesFactorization/FractionPowerQuotients.lean) for rational function fields over algebraically closed fields. |
 | Lemma 16 | The value of the strict logarithmic integral at one is [transcendental over the fraction field of the exponential coefficient algebra](EValuesFactorization/LogIntegralValues.lean). |
 
-The main remaining inputs are the compatible numerical charts, the simply
-connected covers for the actual stages and their factoriality, and the geometric
-purity and finite étale classification used in Theorem 12.
+The main remaining inputs are the arithmetic coefficient estimates for the
+Fourier systems, the simply connected covers for the actual stages,
+factoriality of the scalar localizations, and the geometric purity and finite
+étale classification used in Theorem 12.
 
 [Compatible detecting tori](EValuesFactorization/DetectingTorusTower.lean) in the
 original affine groups preserve full character restriction along the tower.
@@ -40,8 +42,40 @@ the profinite maximal abelian group from a free basis of the fraction-unit quoti
 follow from the Laurent coordinate description and the scalar intersection.
 [Generic Taylor solutions](EValuesFactorization/GenericODESolution.lean) transport
 an ordinary analytic solution to a completed Gauss field at each strict inner radius.
+[Normalization at the Gauss point](EValuesFactorization/GenericFundamentalRadius.lean)
+transfers that radius bound to the normalized matrix for the same polynomial clearing.
+[The upper radius estimate for regular-singular reductions](EValuesFactorization/LaurentRegularSingularRadius.lean)
+uses the clearing degrees and inner-disk solubility for split p-integral residues.
+The [Fourier block comparison](EValuesFactorization/FourierBlockResidue.lean)
+checks this residue condition at primes away from the exponent denominators.
+[Inverse Euler solutions](EValuesFactorization/TateDiskEulerUnit.lean) converge
+at least up to the common ordinary radius of the solution and the connection coefficient.
 [Radius extraction](EValuesFactorization/TateLaurentRadiusExtraction.lean)
 recovers ordinary convergence from the normalized tame-cover branch.
+[Frobenius averaging](EValuesFactorization/ChristolJordanProjection.lean)
+gives the coefficient projection for a small scalar residue with nilpotent part.
+[Meromorphic Frobenius descent](EValuesFactorization/ChristolGaugeDescent.lean)
+gives a descended Euler connection in the split small-spectrum soluble case,
+with a common analytic denominator nonzero at the center. The ordinary radius
+of each downsampled solution entry is the cover degree power of its gauged radius.
+[Analytic Frobenius descent](EValuesFactorization/ChristolAnalyticDescent.lean)
+uses an invariant row basis to construct a gauge invertible on the entire disk.
+Above the factorial radius, a split small-spectrum residue gives an analytic
+descended connection and raises both capped radii to the cover degree.
+See the [ordinary and generic radius identities](EValuesFactorization/ChristolGaussFrobenius.lean).
+[Visible generic slopes](EValuesFactorization/RationalCyclicVector.lean) bound
+the denominators of the affine slopes for rational systems by the rank.
+The [Tate companion calculation](EValuesFactorization/VisibleTateCompanionRadius.lean)
+gives the same bound for companion coefficients in the fraction field of the unit disk.
+The [Laurent radius comparison](EValuesFactorization/LaurentClearedRadiusComparison.lean)
+bounds the centered logarithmic defect of the original Laurent Frobenius
+matrix and its inverse by the cube of the rank times the unit Gauss defect.
+For a number-field equation with split rational residues, both directions
+hold outside a finite set of places with the original Laurent coefficients
+embedded in the completions. [Finite-place comparison](EValuesFactorization/NumberFieldLaurentRadiusComparison.lean)
+[Laplace coefficient recovery](EValuesFactorization/LaplaceCoefficientArithmetic.lean)
+gives the strict and broad arithmetic bounds after inverse Pochhammer mixing
+from the corresponding transformed coefficient bounds.
 [Finite abelian Hopf algebras](EValuesFactorization/FiniteAbelianHopfModel.lean)
 split into cyclic factors and admit sections after a tame power cover.
 

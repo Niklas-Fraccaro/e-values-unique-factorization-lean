@@ -25,7 +25,8 @@ private theorem euler_mul (f g : K⟦X⟧) :
   simp only [smul_eq_mul]
   ring
 
-private theorem euler_matrix_mul (A B : Matrix (Fin r) (Fin r) K⟦X⟧) :
+/-- Entrywise Euler differentiation obeys the matrix product rule. -/
+theorem powerSeriesEuler_matrix_mul {ι : Type*} [Fintype ι] (A B : Matrix ι ι K⟦X⟧) :
     (A * B).map powerSeriesEuler = A.map powerSeriesEuler * B + A * B.map powerSeriesEuler := by
   apply Matrix.ext
   intro i j
@@ -35,7 +36,8 @@ private theorem euler_matrix_mul (A B : Matrix (Fin r) (Fin r) K⟦X⟧) :
   change (∑ l, powerSeriesEuler (A i l * B l j)) = _
   simp only [euler_mul, Finset.sum_add_distrib]
 
-private theorem coeff_powerSeriesEuler (n : ℕ) (f : K⟦X⟧) :
+/-- The Euler derivation multiplies each coefficient by its degree. -/
+theorem coeff_powerSeriesEuler (n : ℕ) (f : K⟦X⟧) :
     PowerSeries.coeff K n (powerSeriesEuler f) = (n : K) * PowerSeries.coeff K n f := by
   change PowerSeries.coeff K n (PowerSeries.X * PowerSeries.derivative K f) = _
   cases n with
@@ -65,7 +67,7 @@ private theorem falling_matrix_mul_step (G Y : Matrix (Fin r) (Fin r) K⟦X⟧)
   change (F.map powerSeriesEuler + F * G - (n : K⟦X⟧) • F) * Y =
     (F * Y).map powerSeriesEuler + (F * Y) * (PowerSeries.C K).mapMatrix C -
       (n : K⟦X⟧) • (F * Y)
-  rw [sub_mul, add_mul, smul_mul_assoc, euler_matrix_mul, hY]
+  rw [sub_mul, add_mul, smul_mul_assoc, powerSeriesEuler_matrix_mul, hY]
   noncomm_ring
 
 private theorem coeff_matrix_add (n : ℕ) (A B : Matrix (Fin r) (Fin r) K⟦X⟧) :

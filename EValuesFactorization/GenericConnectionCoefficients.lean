@@ -34,7 +34,7 @@ private theorem polynomialConnectionSequence_mapCoeff (φ : K →+* L)
       simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_natCast,
         ← Polynomial.derivative_map, Polynomial.map_sum, Matrix.map_apply, ih]
 
-private theorem dividedPolynomialConnectionSequence_mapCoeff [CharZero K] [CharZero L]
+theorem dividedPolynomialConnectionSequence_mapCoeff [CharZero K] [CharZero L]
     (φ : K →+* L) (T : K[X]) (U : Matrix (Fin r) (Fin r) K[X]) (n : ℕ) (i j : Fin r) :
     (dividedPolynomialConnectionSequence T U n i j).map φ =
       dividedPolynomialConnectionSequence (T.map φ) (U.map (Polynomial.map φ)) n i j := by

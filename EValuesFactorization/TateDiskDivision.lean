@@ -5,6 +5,7 @@ import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.Topology.MetricSpace.Contracting
+import Mathlib.Analysis.SpecificLimits.Normed
 
 /-! Bounded quotient and remainder operators for distinguished polynomials
 on a closed Tate disk. -/
@@ -192,13 +193,12 @@ theorem remainderByDistinguished_isPolynomial {q : K[X]} (hq : q.Monic)
       rw [← Polynomial.degree_eq_natDegree hq.ne_zero]
       exact Polynomial.degree_modByMonic_lt _ hq
 
-/-- Division with a polynomial remainder survives a strictly smaller Gauss perturbation
-of the distinguished monic divisor. -/
-theorem exists_division_of_small_perturbation {q : K[X]} (hq : q.Monic)
+private theorem exists_fixed_division_of_small_perturbation {q : K[X]} (hq : q.Monic)
     (hqNorm : gaussNNNorm r q = r ^ q.natDegree) {g : TateDisk K r}
     (hg : ‖g‖₊ < r ^ q.natDegree) (x : TateDisk K r) :
     ∃ (y : TateDisk K r) (p : K[X]), p.degree < q.degree ∧
-      ofPolynomial p + (ofPolynomial q + g) * y = x := by
+      ofPolynomial p + (ofPolynomial q + g) * y = x ∧
+      quotientByDistinguished hq (x - y * g) = y := by
   let F (y : TateDisk K r) : TateDisk K r := quotientByDistinguished hq (x - y * g)
   have hPow : 0 < r ^ q.natDegree := pow_pos Fact.out _
   have hContract : ContractingWith ((r ^ q.natDegree)⁻¹ * ‖g‖₊) F := by
@@ -217,8 +217,28 @@ theorem exists_division_of_small_perturbation {q : K[X]} (hq : q.Monic)
   obtain ⟨p, hp, hpRep⟩ := remainderByDistinguished_isPolynomial hq hqNorm (x - y * g)
   have h := remainderByDistinguished_add_mul_quotient hq hqNorm (x - y * g)
   rw [hy, ← hpRep] at h
-  refine ⟨y, p, hp, ?_⟩
+  refine ⟨y, p, hp, ?_, hy⟩
   rw [add_mul, ← add_assoc, h, mul_comm g y, sub_add_cancel]
+
+/-- Division with a polynomial remainder survives a strictly smaller Gauss perturbation
+of the distinguished monic divisor. -/
+theorem exists_division_of_small_perturbation {q : K[X]} (hq : q.Monic)
+    (hqNorm : gaussNNNorm r q = r ^ q.natDegree) {g : TateDisk K r}
+    (hg : ‖g‖₊ < r ^ q.natDegree) (x : TateDisk K r) :
+    ∃ (y : TateDisk K r) (p : K[X]), p.degree < q.degree ∧
+      ofPolynomial p + (ofPolynomial q + g) * y = x := by
+  obtain ⟨y, p, hp, h, _⟩ := exists_fixed_division_of_small_perturbation hq hqNorm hg x
+  exact ⟨y, p, hp, h⟩
+
+private theorem quotientByDistinguished_self {q : K[X]} (hq : q.Monic)
+    (hqNorm : gaussNNNorm r q = r ^ q.natDegree) :
+    quotientByDistinguished hq (ofPolynomial q : TateDisk K r) = 1 := by
+  change UniformSpace.Completion.map (polynomialQuotient (r := r) q hq)
+    (↑(show GaussPolynomial K r from q)) = 1
+  rw [map_coe (polynomialQuotient_lipschitz hq hqNorm).uniformContinuous]
+  have h : q /ₘ q = 1 := by
+    simpa only [mul_one] using (Polynomial.mul_divByMonic_cancel_left (1 : K[X]) hq)
+  exact congrArg ((↑) : GaussPolynomial K r → TateDisk K r) h
 
 omit [CompleteSpace K] in
 private theorem exists_monicPolynomial_close_to_polynomial {p : K[X]} (hp : p ≠ 0) :
@@ -333,6 +353,107 @@ theorem exists_distinguished_approximation {x : TateDisk K r} (hx : x ≠ 0) :
     exact_mod_cast (show ‖x - (p : TateDisk K r)‖ < ‖x‖ by simpa only [dist_eq_norm] using hp)
   obtain ⟨c, q, g, hc, hq, _, hqNorm, hg, hFactor⟩ := exists_distinguished_approximation_near hClose
   exact ⟨c, q, g, hc, hq, hqNorm, hg, hFactor⟩
+
+/-- Every nonzero disk function is a unit times the image of a distinguished
+monic polynomial. -/
+theorem exists_weierstrass_preparation {x : TateDisk K r} (hx : x ≠ 0) :
+    ∃ (u : (TateDisk K r)ˣ) (P : K[X]), P.Monic ∧
+      gaussNNNorm r P = r ^ P.natDegree ∧ x = (u : TateDisk K r) * ofPolynomial P := by
+  obtain ⟨c, q, g, hc, hq, hqNorm, hg, hxq⟩ := exists_distinguished_approximation hx
+  let a := ofPolynomial (K := K) (r := r) q
+  let w := a + g
+  obtain ⟨y, p, hp, hdiv, hy⟩ :=
+    exists_fixed_division_of_small_perturbation hq hqNorm hg a
+  let k := (r ^ q.natDegree)⁻¹ * ‖g‖₊
+  have hk : k < 1 := by
+    change (r ^ q.natDegree)⁻¹ * ‖g‖₊ < 1
+    rw [mul_comm, ← div_eq_mul_inv, div_lt_one (pow_pos Fact.out _)]
+    exact hg
+  have hyDiff : ‖y - 1‖₊ ≤ k * ‖y‖₊ := by
+    have h := (quotientByDistinguished_lipschitz hq hqNorm).dist_le_mul (a - y * g) a
+    rw [hy, quotientByDistinguished_self hq hqNorm, dist_eq_norm, dist_eq_norm,
+      sub_sub_cancel_left, norm_neg, TateDisk.norm_mul] at h
+    exact_mod_cast (show ‖y - 1‖ ≤ (k : ℝ) * ‖y‖ by
+      simpa only [k, NNReal.coe_mul, coe_nnnorm, mul_assoc, mul_comm ‖g‖ ‖y‖] using h)
+  have hyLe : ‖y‖₊ ≤ 1 := by
+    by_contra! h
+    have hMax : ‖y‖₊ ≤ max ‖y - 1‖₊ 1 := by
+      simpa only [sub_add_cancel, nnnorm_one] using nnnorm_add_le_max (y - 1) (1 : TateDisk K r)
+    have hd := hyDiff.trans_lt (mul_lt_of_lt_one_left (zero_lt_one.trans h) hk)
+    exact (not_lt_of_ge hMax) (max_lt hd h)
+  have hySmall : ‖y - 1‖₊ < 1 :=
+    hyDiff.trans_lt ((mul_le_mul_left' hyLe k).trans_lt (by simpa only [mul_one] using hk))
+  have hyUnit : IsUnit y := by
+    have h : ‖1 - y‖ < 1 := by rw [norm_sub_rev]; exact_mod_cast hySmall
+    simpa only [sub_sub_cancel] using isUnit_one_sub_of_norm_lt_one h
+  obtain ⟨v, rfl⟩ := hyUnit
+  let P := q - p
+  have hP : P.Monic := hq.sub_of_left hp
+  have hDegree : P.natDegree = q.natDegree :=
+    natDegree_eq_of_degree_eq (degree_sub_eq_left_of_degree_lt hp)
+  have hPoly : (ofPolynomial P : TateDisk K r) = w * (v : TateDisk K r) := by
+    change ofPolynomial (q - p) = (ofPolynomial q + g) * (v : TateDisk K r)
+    rw [map_sub, sub_eq_iff_eq_add]
+    exact (hdiv.symm).trans (add_comm _ _)
+  have hwNorm : ‖w‖₊ = r ^ q.natDegree := by
+    have haNorm : ‖a‖₊ = r ^ q.natDegree := (nnnorm_ofPolynomial q).trans hqNorm
+    have hne : ‖a‖ ≠ ‖g‖ := fun h =>
+      (ne_of_gt (haNorm.symm ▸ hg))
+        (NNReal.eq (show (‖a‖₊ : ℝ) = (‖g‖₊ : ℝ) from h))
+    have h := norm_add_eq_max_of_norm_ne_norm hne
+    change ‖w‖ = max ‖a‖ ‖g‖ at h
+    have h' : ‖g‖ ≤ ‖a‖ := by exact_mod_cast (haNorm.symm ▸ hg.le)
+    rw [max_eq_left h'] at h
+    exact (NNReal.eq (show (‖w‖₊ : ℝ) = (‖a‖₊ : ℝ) from h)).trans haNorm
+  have hvNorm : ‖(v : TateDisk K r)‖₊ = 1 := by
+    have hne : ‖(1 : TateDisk K r)‖ ≠ ‖(v : TateDisk K r) - 1‖ := by
+      rw [norm_one]
+      exact ne_of_gt (by exact_mod_cast hySmall)
+    have h := norm_add_eq_max_of_norm_ne_norm hne
+    rw [add_comm, sub_add_cancel, norm_one, max_eq_left (by exact_mod_cast hySmall.le)] at h
+    exact NNReal.eq h
+  have hNorm : gaussNNNorm r P = r ^ P.natDegree := by
+    have hMul : ‖w * (v : TateDisk K r)‖₊ = ‖w‖₊ * ‖(v : TateDisk K r)‖₊ := by
+      apply NNReal.eq
+      rw [NNReal.coe_mul, coe_nnnorm, coe_nnnorm, coe_nnnorm, TateDisk.norm_mul]
+    rw [← nnnorm_ofPolynomial P, hPoly, hMul, hvNorm, mul_one, hwNorm, hDegree]
+  let s : (TateDisk K r)ˣ := Units.map (algebraMap K (TateDisk K r)).toMonoidHom (Units.mk0 c hc)
+  refine ⟨s * v⁻¹, P, hP, hNorm, ?_⟩
+  calc
+    x = (s : TateDisk K r) * w := hxq
+    _ = (s : TateDisk K r) * (w * ((v : TateDisk K r) * (↑v⁻¹ : TateDisk K r))) := by
+      rw [Units.mul_inv, mul_one]
+    _ = _ := by rw [hPoly, Units.val_mul]; ring
+
+omit [CompleteSpace K] in
+private theorem remainderByDistinguished_ofPolynomial {q : K[X]} (hq : q.Monic)
+    (hqNorm : gaussNNNorm r q = r ^ q.natDegree) (p : K[X]) :
+    remainderByDistinguished q (ofPolynomial p : TateDisk K r) = ofPolynomial (p %ₘ q) := by
+  change UniformSpace.Completion.map (polynomialRemainder (r := r) q)
+    (↑(show GaussPolynomial K r from p)) = ↑(show GaussPolynomial K r from p %ₘ q)
+  exact map_coe (polynomialRemainder_lipschitz hq hqNorm).uniformContinuous p
+
+/-- Polynomial divisibility by a distinguished monic divisor is reflected by
+the analytic disk embedding. -/
+theorem dvd_of_ofPolynomial_dvd_of_distinguished {q p : K[X]} (hq : q.Monic)
+    (hqNorm : gaussNNNorm r q = r ^ q.natDegree)
+    (h : (ofPolynomial q : TateDisk K r) ∣ ofPolynomial p) : q ∣ p := by
+  have hZero (a : TateDisk K r) :
+      remainderByDistinguished q ((ofPolynomial q : TateDisk K r) * a) = 0 := by
+    induction a using UniformSpace.Completion.induction_on with
+    | hp =>
+      exact isClosed_eq ((remainderByDistinguished_lipschitz hq hqNorm).continuous.comp
+        (continuous_const.mul continuous_id)) continuous_const
+    | ih f =>
+      change remainderByDistinguished q (ofPolynomial q * ofPolynomial (f : K[X])) = 0
+      rw [← map_mul, remainderByDistinguished_ofPolynomial hq hqNorm,
+        (modByMonic_eq_zero_iff_dvd hq).mpr (dvd_mul_right q (f : K[X])), map_zero]
+  obtain ⟨a, ha⟩ := h
+  have hRem := hZero a
+  rw [← ha, remainderByDistinguished_ofPolynomial hq hqNorm] at hRem
+  apply (modByMonic_eq_zero_iff_dvd hq).mp
+  apply eq_zero_of_gaussNNNorm_eq_zero (Fact.out : 0 < r)
+  rw [← nnnorm_ofPolynomial (r := r) (p %ₘ q), hRem, nnnorm_zero]
 
 /-- The one-variable disk algebra over a complete nontrivially normed
 ultrametric field is a principal ideal ring. -/

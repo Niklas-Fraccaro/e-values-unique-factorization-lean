@@ -41,8 +41,9 @@ def derivative (f : TateDisk K r) : TateDisk K r :=
 theorem continuous_derivative : Continuous (derivative (K := K) (r := r)) :=
   UniformSpace.Completion.continuous_map
 
-private theorem derivative_coe (P : GaussPolynomial K r) :
-    derivative (P : TateDisk K r) = (polynomialDerivative P : TateDisk K r) :=
+@[simp] theorem derivative_coe (P : GaussPolynomial K r) :
+    derivative (P : TateDisk K r) =
+      (↑(show GaussPolynomial K r from (P : K[X]).derivative) : TateDisk K r) :=
   UniformSpace.Completion.map_coe polynomialDerivative_lipschitz.uniformContinuous P
 
 /-- The derivative of the Tate disk has operator norm bounded by the reciprocal radius. -/

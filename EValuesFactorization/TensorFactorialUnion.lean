@@ -54,7 +54,8 @@ theorem tensorUnionStageSplitting_apply_algebraMap (S : Subalgebra k C)
   change b ⊗ₜ[k] e (c ⊗ₜ[k] 1) = b ⊗ₜ[k] (c : C)
   rw [hc]
 
-private theorem prime_image_ringEquiv {R T : Type*} [CommRing R] [CommRing T]
+/-- A ring equivalence sends prime elements to prime elements. -/
+theorem prime_image_ringEquiv {R T : Type*} [CommRing R] [CommRing T]
     (e : R ≃+* T) {p : R} (hp : Prime p) : Prime (e p) :=
   (MulEquiv.prime_iff e).mpr hp
 

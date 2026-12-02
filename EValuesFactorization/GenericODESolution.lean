@@ -1,5 +1,6 @@
 import EValuesFactorization.MatrixGaussTranslation
 import EValuesFactorization.TateDiskDerivative
+import FundamentalMatrixConstants
 
 /-! Generic solutions on disks strictly inside an ordinary analytic matrix radius. -/
 
@@ -95,6 +96,101 @@ theorem exists_generic_solution_of_lt_ordinary_radius
   have hTransport := congrArg shift.mapMatrix hDisk
   rw [mapMatrix_smul_ringHom, map_mul, hDerivShift, hShiftPoly, hShiftQ] at hTransport
   exact hTransport
+
+/-- Multiply the translated regular-singular reduction by a local exponential
+of its residue to obtain a horizontal matrix for the original clearing. -/
+theorem exists_generic_solution_of_regularSingular_reduction
+    (ht : IsGaussPoint (K := K) r t) (ht₀ : t ≠ 0)
+    (T : K[X]) (U : Matrix ι ι K[X]) (M : Matrix ι ι K)
+    (Y : Matrix ι ι K⟦X⟧) (hDet : Y.det ≠ 0)
+    (hRadius : (r : ℝ≥0∞) < matrixPowerSeriesRadius Y)
+    (hY : (Polynomial.coeToPowerSeries.ringHom (X * T)) • formalMatrixDerivative Y =
+      (PowerSeries.X : K⟦X⟧) • (Polynomial.coeToPowerSeries.ringHom.mapMatrix U * Y) -
+        Polynomial.coeToPowerSeries.ringHom T • (Y * (PowerSeries.C K).mapMatrix M))
+    (W : Matrix ι ι E⟦X⟧) (hWUnit : IsUnit W) (hWRadius : (r : ℝ≥0∞) ≤ matrixPowerSeriesRadius W)
+    (hW : (PowerSeries.C E t + PowerSeries.X) • formalMatrixDerivative W =
+      (PowerSeries.C E).mapMatrix (M.map (algebraMap K E)) * W) :
+    ∃ Z : Matrix ι ι E⟦X⟧, IsUnit Z ∧ (r : ℝ≥0∞) ≤ matrixPowerSeriesRadius Z ∧
+      polynomialTaylorAt t T • formalMatrixDerivative Z = (polynomialTaylorAt t).mapMatrix U * Z := by
+  obtain ⟨A, hA, hAUnit, hAConverges⟩ :=
+    exists_matrix_translateToGaussPoint_of_lt_radius ht Y hDet hRadius
+  let poly : K[X] →+* TateDisk K r := polynomialIntoDisk
+  let tay : TateDisk K r →+* K⟦X⟧ := taylor r
+  let shift : TateDisk K r →+* E⟦X⟧ := (taylor r).comp (translateToGaussPoint ht)
+  let F := shift.mapMatrix A
+  let τ : K[X] →+* E⟦X⟧ := polynomialTaylorAt t
+  let Q : E⟦X⟧ := PowerSeries.C E t + PowerSeries.X
+  let N := (PowerSeries.C E).mapMatrix (M.map (algebraMap K E))
+  let dA : Matrix ι ι (TateDisk K r) := A.map derivative
+  let C₀ : Matrix ι ι (TateDisk K r) := poly.mapMatrix (M.map Polynomial.C)
+  have hD₁ : tay.mapMatrix dA = formalMatrixDerivative Y := by
+    rw [← hA]
+    exact Matrix.ext fun i j => taylor_derivative (A i j)
+  have hD₂ : shift.mapMatrix dA = formalMatrixDerivative F := by
+    apply Matrix.ext
+    intro i j
+    change taylor r (translateToGaussPoint ht (derivative (A i j))) =
+      PowerSeries.derivative E (taylor r (translateToGaussPoint ht (A i j)))
+    rw [translateToGaussPoint_derivative, taylor_derivative]
+  have hP₁ (S : K[X]) : tay (poly S) = Polynomial.coeToPowerSeries.ringHom S :=
+    taylor_polynomialIntoDisk (r := r) S
+  have hP₂ (S : K[X]) : shift (poly S) = τ S := shift_polynomialIntoDisk ht S
+  have hX : τ X = Q := by
+    change (↑(Polynomial.taylor t ((X : K[X]).map (algebraMap K E))) : E⟦X⟧) =
+      PowerSeries.C E t + PowerSeries.X
+    rw [Polynomial.map_X, Polynomial.taylor_X, Polynomial.coe_add, Polynomial.coe_X,
+      Polynomial.coe_C, add_comm]
+  have hC₁ : tay.mapMatrix C₀ = (PowerSeries.C K).mapMatrix M := by
+    apply Matrix.ext
+    intro i j
+    change tay (poly (Polynomial.C (M i j))) = PowerSeries.C K (M i j)
+    exact (hP₁ _).trans (Polynomial.coe_C _)
+  have hC₂ : shift.mapMatrix C₀ = N := by
+    apply Matrix.ext
+    intro i j
+    change shift (poly (Polynomial.C (M i j))) = PowerSeries.C E (algebraMap K E (M i j))
+    rw [hP₂]
+    change (↑(Polynomial.taylor t ((Polynomial.C (M i j)).map (algebraMap K E))) : E⟦X⟧) = _
+    rw [Polynomial.map_C, Polynomial.taylor_C, Polynomial.coe_C]
+  have hDisk : poly (X * T) • dA =
+      poly X • (poly.mapMatrix U * A) - poly T • (A * C₀) := by
+    have hInjective : Function.Injective (tay.mapMatrix : Matrix ι ι (TateDisk K r) →+* _) :=
+      Matrix.map_injective (taylor_injective r)
+    apply hInjective
+    have hU₁ : tay.mapMatrix (poly.mapMatrix U) = Polynomial.coeToPowerSeries.ringHom.mapMatrix U :=
+      Matrix.ext fun i j => hP₁ (U i j)
+    simp only [map_sub, mapMatrix_smul_ringHom, map_mul, hD₁, hP₁, hU₁, hA, hC₁]
+    have hTaylorX : Polynomial.coeToPowerSeries.ringHom (X : K[X]) = PowerSeries.X := Polynomial.coe_X
+    rw [hA, hTaylorX]
+    simpa only [map_mul, hTaylorX] using hY
+  have hU₂ : shift.mapMatrix (poly.mapMatrix U) = τ.mapMatrix U :=
+    Matrix.ext fun i j => hP₂ (U i j)
+  have hTrans := congrArg shift.mapMatrix hDisk
+  simp only [map_sub, mapMatrix_smul_ringHom, map_mul, hD₂, hP₂, hX, hU₂, hC₂] at hTrans
+  change (Q * τ T) • formalMatrixDerivative F = Q • (τ.mapMatrix U * F) - τ T • (F * N) at hTrans
+  rw [mul_comm Q, ← smul_smul] at hTrans
+  have hProd : formalMatrixDerivative (F * W) =
+      formalMatrixDerivative F * W + F * formalMatrixDerivative W :=
+    StrictEUnit.matrixDerivative_mul (PowerSeries.derivative E) F W
+  have hScaled : τ T • (Q • formalMatrixDerivative (F * W)) =
+      Q • (τ.mapMatrix U * (F * W)) := by
+    calc
+      _ = (τ T • (Q • formalMatrixDerivative F)) * W +
+          τ T • (F * (Q • formalMatrixDerivative W)) := by
+        rw [hProd, smul_add, smul_add, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul]
+      _ = _ := by
+        change Q • formalMatrixDerivative W = N * W at hW
+        rw [hTrans, hW, sub_mul, Matrix.smul_mul, Matrix.smul_mul, mul_assoc (τ.mapMatrix U),
+          mul_assoc F N, sub_add_cancel]
+  have hQ : IsUnit Q := by
+    apply PowerSeries.isUnit_iff_constantCoeff.mpr
+    simpa [Q, PowerSeries.constantCoeff_X] using (isUnit_iff_ne_zero.mpr ht₀)
+  obtain ⟨u, hu⟩ := hQ
+  refine ⟨F * W, hAUnit.mul hWUnit, (le_min hAConverges hWRadius).trans
+    (min_le_matrixPowerSeriesRadius_mul _ _), ?_⟩
+  rw [smul_comm (τ T) Q] at hScaled
+  have hCancel := congrArg (fun Z : Matrix ι ι E⟦X⟧ => (↑u⁻¹ : E⟦X⟧) • Z) hScaled
+  simpa only [smul_smul, ← hu, ← mul_assoc, Units.inv_mul, one_mul, one_smul] using hCancel
 
 end TateDisk
 end EValuesFactorization

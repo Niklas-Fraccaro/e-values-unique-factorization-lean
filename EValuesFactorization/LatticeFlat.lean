@@ -40,14 +40,14 @@ private def uncurryAddEquiv {ι α k : Type*} [AddCommMonoid k] :
     change (f + g).uncurry (i, a) = f.uncurry (i, a) + g.uncurry (i, a)
     simp only [Finsupp.uncurry_apply_pair, Finsupp.add_apply]
 
-private theorem free_of_coset_monomials
+private def basisOfCosetMonomials
     {k G B E : Type*} [CommSemiring k] [AddCommGroup G]
     [CommSemiring B] [CommSemiring E] [Algebra B E]
     (H : AddSubgroup G)
     (eB : AddMonoidAlgebra k H ≃+* B) (eE : AddMonoidAlgebra k G ≃+* E)
     (hmap : ∀ p, algebraMap B E (eB p) =
       eE (AddMonoidAlgebra.mapDomainAlgHom k k H.subtype p)) :
-    Module.Free B E := by
+    Basis (G ⧸ H) B E := by
   classical
   let v (q : G ⧸ H) : E := eE (AddMonoidAlgebra.single q.out 1)
   let f := Finsupp.linearCombination B v
@@ -94,7 +94,47 @@ private theorem free_of_coset_monomials
         exact congrArg (fun g => AddMonoidAlgebra.single g c) (add_comm (h : G) q.out)
   have hb : Function.Bijective f :=
     show Function.Bijective f.toAddMonoidHom from hf.symm ▸ e.bijective
-  exact Module.Free.of_basis (Basis.ofRepr (LinearEquiv.ofBijective f hb).symm)
+  exact Basis.ofRepr (LinearEquiv.ofBijective f hb).symm
+
+private theorem basisOfCosetMonomials_apply
+    {k G B E : Type*} [CommSemiring k] [AddCommGroup G]
+    [CommSemiring B] [CommSemiring E] [Algebra B E]
+    (H : AddSubgroup G)
+    (eB : AddMonoidAlgebra k H ≃+* B) (eE : AddMonoidAlgebra k G ≃+* E)
+    (hmap : ∀ p, algebraMap B E (eB p) =
+      eE (AddMonoidAlgebra.mapDomainAlgHom k k H.subtype p)) (q : G ⧸ H) :
+    basisOfCosetMonomials H eB eE hmap q = eE (AddMonoidAlgebra.single q.out 1) := by
+  change Finsupp.linearCombination B _ (Finsupp.single q 1) = _
+  simp
+
+private theorem free_of_coset_monomials
+    {k G B E : Type*} [CommSemiring k] [AddCommGroup G]
+    [CommSemiring B] [CommSemiring E] [Algebra B E]
+    (H : AddSubgroup G)
+    (eB : AddMonoidAlgebra k H ≃+* B) (eE : AddMonoidAlgebra k G ≃+* E)
+    (hmap : ∀ p, algebraMap B E (eB p) =
+      eE (AddMonoidAlgebra.mapDomainAlgHom k k H.subtype p)) : Module.Free B E :=
+  Module.Free.of_basis (basisOfCosetMonomials H eB eE hmap)
+
+/-- Representatives of the exponent cosets give a basis for a group algebra
+over the group algebra of the subgroup. -/
+def addMonoidAlgebraCosetBasis {k G : Type*} [CommSemiring k] [AddCommGroup G]
+    (H : AddSubgroup G) :
+    letI : Algebra (AddMonoidAlgebra k H) (AddMonoidAlgebra k G) :=
+      (AddMonoidAlgebra.mapDomainAlgHom k k H.subtype).toRingHom.toAlgebra
+    Basis (G ⧸ H) (AddMonoidAlgebra k H) (AddMonoidAlgebra k G) := by
+  letI : Algebra (AddMonoidAlgebra k H) (AddMonoidAlgebra k G) :=
+    (AddMonoidAlgebra.mapDomainAlgHom k k H.subtype).toRingHom.toAlgebra
+  exact basisOfCosetMonomials H (RingEquiv.refl _) (RingEquiv.refl _) (fun _ => rfl)
+
+theorem addMonoidAlgebraCosetBasis_apply {k G : Type*} [CommSemiring k] [AddCommGroup G]
+    (H : AddSubgroup G) (q : G ⧸ H) :
+    letI : Algebra (AddMonoidAlgebra k H) (AddMonoidAlgebra k G) :=
+      (AddMonoidAlgebra.mapDomainAlgHom k k H.subtype).toRingHom.toAlgebra
+    addMonoidAlgebraCosetBasis (k := k) H q = AddMonoidAlgebra.single q.out 1 := by
+  letI : Algebra (AddMonoidAlgebra k H) (AddMonoidAlgebra k G) :=
+    (AddMonoidAlgebra.mapDomainAlgHom k k H.subtype).toRingHom.toAlgebra
+  apply basisOfCosetMonomials_apply
 
 local notation "k" => WideE.AlgebraicComplex
 
