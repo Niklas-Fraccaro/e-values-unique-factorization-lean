@@ -29,6 +29,10 @@ retain the variables of a chosen linear-coordinate stage.
 The [divisor limit](EValuesFactorization/FractionDivisorLimit.lean) assembles the
 stage divisor groups and [the ambient Kummer quotients](EValuesFactorization/FreeQuotientKummer.lean)
 compute reduction on a fixed free basis.
+[Finite Kummer pairing](EValuesFactorization/FiniteKummerPairing.lean) verifies
+the Galois action on finitely many independent radicals and its restriction maps.
+[Generic Taylor solutions](EValuesFactorization/GenericODESolution.lean) transport
+an ordinary analytic solution to a completed Gauss field at each strict inner radius.
 
 The coefficient factorization follows the classical [Ritt normal form](https://doi.org/10.1090/S0002-9939-97-03919-1)
 and [fractional-power bound](https://doi.org/10.4064/aa-70-3-287-293).
