@@ -22,6 +22,14 @@ The main remaining inputs are the compatible torus and simply connected covers
 for the actual stages, their factoriality, and the geometric purity and finite
 étale classification used in Theorem 12.
 
+The [diagonal-block quotient](EValuesFactorization/BlockDiagonalCharacterTorus.lean)
+preserves the full character group and detects it on a split torus.
+[Polynomial coordinate unions](EValuesFactorization/PolynomialCoordinateUnion.lean)
+retain the variables of a chosen linear-coordinate stage.
+The [divisor limit](EValuesFactorization/FractionDivisorLimit.lean) assembles the
+stage divisor groups and [the ambient Kummer quotients](EValuesFactorization/FreeQuotientKummer.lean)
+compute reduction on a fixed free basis.
+
 The coefficient factorization follows the classical [Ritt normal form](https://doi.org/10.1090/S0002-9939-97-03919-1)
 and [fractional-power bound](https://doi.org/10.4064/aa-70-3-287-293).
 
