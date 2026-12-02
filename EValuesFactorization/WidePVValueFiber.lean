@@ -179,7 +179,7 @@ theorem mem_wideFrobeniusAlgebra_of_ramifiedTaylor_mem (P : RamifiedFundamental 
 def widePVFiberIdeal (P : RamifiedFundamental F Y) : Ideal P.candidate :=
   (laurentLogBasePointIdeal k₀).map (algebraMap Q₀ P.candidate)
 
-private theorem widePVFiberIdeal_map (P : RamifiedFundamental F Y) :
+theorem widePVFiberIdeal_map (P : RamifiedFundamental F Y) :
     widePVFiberIdeal P = (ramifiedOrdinaryFiberIdeal k₀ P.degree S₀).map
       (wideRamifiedStageEquiv P).toRingHom := by
   let e : RamifiedRelativeStage k₀ P.degree S₀ ≃+* P.candidate := wideRamifiedStageEquiv P
