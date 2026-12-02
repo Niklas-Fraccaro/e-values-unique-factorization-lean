@@ -47,6 +47,15 @@ def widePVActualNumericalChart (p : V₀ →ₐ[k₀] k₀) : V₀ ≃ₐ[k₀] 
     ((ramifiedMarkedOrdinaryFiberChart k₀ (widePVActualStageTorsor P) (widePVActualValuePoint P p)
       (widePVActualValuePoint_over_base P p)).trans (widePVActualStageGroupEquiv P).toAlgEquiv)
 
+theorem widePVActualNumericalChart_apply (p : V₀ →ₐ[k₀] k₀) (v : V₀) :
+    letI : HopfAlgebra k₀ (widePVGroup P) := widePVGroupHopf P
+    letI := widePVActualStageHopf P
+    widePVActualNumericalChart P p v =
+      (widePVActualStageGroupEquiv P) (ramifiedMarkedOrdinaryFiberChart k₀ (widePVActualStageTorsor P)
+        (widePVActualValuePoint P p) (widePVActualValuePoint_over_base P p)
+        ((widePVActualFiberValueEquiv P).symm v)) :=
+  rfl
+
 end
 
 end EValuesFactorization

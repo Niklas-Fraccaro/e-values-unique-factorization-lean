@@ -28,13 +28,16 @@ original affine groups preserve full character restriction along the tower.
 gives the tensor decomposition from compatible character retractions.
 [Polynomial coordinate unions](EValuesFactorization/PolynomialCoordinateUnion.lean)
 retain the variables of a chosen linear-coordinate stage.
-[Unitriangular logarithms](EValuesFactorization/UnitriangularLogarithm.lean)
-give compatible coordinates on the Lie algebras of unitriangular groups.
+[Unitriangular logarithms](EValuesFactorization/UnitriangularPolynomialCoordinates.lean)
+identify the actual coordinate rings with polynomial rings. [Section lifting](EValuesFactorization/CompatibleKernelSections.lean)
+gives compatible product charts when the quotient maps are surjective on the unitriangular kernels.
 The [divisor limit](EValuesFactorization/FractionDivisorLimit.lean) assembles the
 stage divisor groups and [the ambient Kummer quotients](EValuesFactorization/FreeQuotientKummer.lean)
 compute reduction on a fixed free basis.
 [Kummer pairing](EValuesFactorization/MaximalAbelianRadicalClosure.lean) computes
 the profinite maximal abelian group from a free basis of the fraction-unit quotient.
+[Conjugate intersections](EValuesFactorization/ValueFractionConjugates.lean)
+follow from the Laurent coordinate description and the scalar intersection.
 [Generic Taylor solutions](EValuesFactorization/GenericODESolution.lean) transport
 an ordinary analytic solution to a completed Gauss field at each strict inner radius.
 [Radius extraction](EValuesFactorization/TateLaurentRadiusExtraction.lean)
