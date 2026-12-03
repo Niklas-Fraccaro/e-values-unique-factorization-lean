@@ -16,7 +16,7 @@ section LaurentRadius
 variable {K : Type*} [NontriviallyNormedField K]
 
 /-- The power series beginning at the specified exponent of a Laurent expansion. -/
-def laurentPowerTail (Y : K⸨X⸩) (s : ℤ) : K⟦X⟧ :=
+def laurentPowerTail {K : Type*} [Field K] (Y : K⸨X⸩) (s : ℤ) : K⟦X⟧ :=
   PowerSeries.mk fun n => Y.coeff (s + (n : ℤ))
 
 private theorem scalarRadius_succ (f : ℕ → K) :
@@ -58,7 +58,8 @@ theorem powerSeriesRadius_laurentPowerTail (Y : K⸨X⸩) (s t : ℤ) :
 def matrixLaurentRadius {ι : Type*} (Y : Matrix ι ι K⸨X⸩) : ℝ≥0∞ :=
   matrixPowerSeriesRadius (Y.map fun f => laurentPowerTail f 0)
 
-private theorem embed_laurentPowerTail (f : K⸨X⸩) (m : ℕ) (hm : ∀ i < -(m : ℤ), f.coeff i = 0) :
+private theorem embed_laurentPowerTail {K : Type*} [Field K]
+    (f : K⸨X⸩) (m : ℕ) (hm : ∀ i < -(m : ℤ), f.coeff i = 0) :
     ofPowerSeries ℤ K (laurentPowerTail f (-(m : ℤ))) = single (m : ℤ) 1 * f := by
   ext i
   change (ofPowerSeries ℤ K (laurentPowerTail f (-(m : ℤ)))).coeff i =
@@ -75,6 +76,21 @@ private theorem embed_laurentPowerTail (f : K⸨X⸩) (m : ℕ) (hm : ∀ i < -(
     omega
   · rw [powerSeries_laurent_coeff_neg _ _ (lt_of_not_ge hi), hm _ (by omega)]
 
+/-- A single power clears the principal parts of a finite Laurent matrix. -/
+theorem exists_map_laurentPowerTail_eq_shift {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι]
+    (Y : Matrix ι ι K⸨X⸩) :
+    ∃ m : ℕ, (ofPowerSeries ℤ K).mapMatrix (Y.map fun f => laurentPowerTail f (-(m : ℤ))) =
+      single (m : ℤ) (1 : K) • Y := by
+  let m := (Finset.univ : Finset (ι × ι)).sup fun ij => (Y ij.1 ij.2).order.natAbs
+  refine ⟨m, Matrix.ext fun i j => ?_⟩
+  change ofPowerSeries ℤ K (laurentPowerTail (Y i j) (-(m : ℤ))) = single (m : ℤ) 1 * Y i j
+  apply embed_laurentPowerTail
+  intro l hl
+  have hm : (Y i j).order.natAbs ≤ m := Finset.le_sup (f := fun ij => (Y ij.1 ij.2).order.natAbs)
+    (Finset.mem_univ (i, j))
+  apply coeff_eq_zero_of_lt_order
+  omega
+
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A single power clears the principal parts of a finite Laurent matrix and
@@ -83,24 +99,15 @@ theorem exists_matrixPowerSeries_of_laurent_shift (Y : Matrix ι ι K⸨X⸩) :
     ∃ (m : ℕ) (Z : Matrix ι ι K⟦X⟧),
       (ofPowerSeries ℤ K).mapMatrix Z = single (m : ℤ) (1 : K) • Y ∧
       matrixPowerSeriesRadius Z = matrixLaurentRadius Y := by
-  let m := (Finset.univ : Finset (ι × ι)).sup fun ij => (Y ij.1 ij.2).order.natAbs
+  obtain ⟨m, hClear⟩ := exists_map_laurentPowerTail_eq_shift Y
   let Z := Y.map fun f => laurentPowerTail f (-(m : ℤ))
-  refine ⟨m, Z, ?_, ?_⟩
-  · apply Matrix.ext
-    intro i j
-    change ofPowerSeries ℤ K (laurentPowerTail (Y i j) (-(m : ℤ))) = single (m : ℤ) 1 * Y i j
-    apply embed_laurentPowerTail
-    intro l hl
-    have hm : (Y i j).order.natAbs ≤ m := Finset.le_sup (f := fun ij => (Y ij.1 ij.2).order.natAbs)
-      (Finset.mem_univ (i, j))
-    apply coeff_eq_zero_of_lt_order
-    omega
-  · simp only [matrixPowerSeriesRadius, matrixLaurentRadius, Z, Matrix.map_apply]
-    congr 1
-    funext i
-    congr 1
-    funext j
-    exact powerSeriesRadius_laurentPowerTail (Y i j) (-(m : ℤ)) 0
+  refine ⟨m, Z, hClear, ?_⟩
+  simp only [matrixPowerSeriesRadius, matrixLaurentRadius, Z, Matrix.map_apply]
+  congr 1
+  funext i
+  congr 1
+  funext j
+  exact powerSeriesRadius_laurentPowerTail (Y i j) (-(m : ℤ)) 0
 
 end LaurentRadius
 

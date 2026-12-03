@@ -53,6 +53,17 @@ theorem numericalCharacterGroupBialgHom_injective (hi : Function.Injective j) :
   characterGroupBialgHom_injective _ _ _ (Subtype.val_injective.comp
     (numericalCharacterPhaseEquiv j classify hi).symm.injective)
 
+/-- In the numerical phase coordinates the monomial of a character's
+actual phase maps back to that normalized character. -/
+theorem numericalCharacterGroupBialgHom_single_phase (hi : Function.Injective j) (u : Γ[H]) :
+    numericalCharacterGroupBialgHom j classify hi
+      (AddMonoidAlgebra.single (numericalCharacterPhaseEquiv j classify hi (Additive.ofMul u)) 1) =
+      (u.val : H) := by
+  rw [numericalCharacterGroupBialgHom, characterGroupBialgHom_single, one_smul]
+  change (((numericalCharacterPhaseEquiv j classify hi).symm
+    (numericalCharacterPhaseEquiv j classify hi (Additive.ofMul u))).toMul.val : H) = u.val
+  rw [AddEquiv.symm_apply_apply] <;> rfl
+
 private theorem numericalCharacter_by_phase (hi : Function.Injective j)
     (b : numericalCharacterLattice j classify) :
     ∃ c : k₀, c ≠ 0 ∧

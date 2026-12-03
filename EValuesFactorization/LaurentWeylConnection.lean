@@ -70,7 +70,7 @@ theorem finiteLaurentDerivation_T (n : ℤ) :
 /-- The derivative shifts the coefficient index by one. -/
 theorem finiteLaurentDerivation_coeff (f : LaurentPolynomial K) (n : ℤ) :
     finiteLaurentDerivation f n = (↑(n + 1) : K) * f (n + 1) := by
-  change (T (-1) * finiteLaurentEuler f) n = _
+  change ((T (-1) : LaurentPolynomial K) * finiteLaurentEuler f) n = _
   rw [← StrictEUnit.laurentPolynomialToSeries_coeff, map_mul,
     laurentPolynomialToSeries_finiteLaurentEuler,
     show laurentPolynomialToSeries (T (-1) : LaurentPolynomial K) =

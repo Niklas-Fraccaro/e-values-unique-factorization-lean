@@ -77,6 +77,28 @@ theorem existsUnique_derivation_of_formallyEtale [Algebra R S] [Algebra.Formally
   have hsame : s' = s := hlift.injective (hs'.trans hs.symm)
   exact Derivation.ext fun x => congrArg TrivSqZeroExt.snd (DFunLike.congr_fun hsame x)
 
+/-- The unique étale extension of a derivation over a field of parameters
+still kills those parameters. -/
+theorem existsUnique_derivationOverConstants_of_formallyEtale
+    {k : Type*} [CommRing k] [Algebra k R] [Algebra k S] [Algebra R S]
+    [IsScalarTower k R S] [Algebra.FormallyEtale R S] (δ : Derivation k R R) :
+    ∃! D : Derivation k S S, ∀ x, D (algebraMap R S x) = algebraMap R S (δ x) := by
+  obtain ⟨d, hd, hu⟩ := existsUnique_derivation_of_formallyEtale (S := S) (δ.restrictScalars ℤ)
+  have hConst (c : k) : d (algebraMap k S c) = 0 := by
+    rw [IsScalarTower.algebraMap_apply k R S, hd, Derivation.restrictScalars_apply,
+      Derivation.map_algebraMap, map_zero]
+  let D : Derivation k S S :=
+    { d.toLinearMap.toAddMonoidHom with
+      map_smul' c x := by
+        change d (c • x) = c • d x
+        rw [Algebra.smul_def, d.leibniz, hConst, smul_zero, add_zero, smul_eq_mul]
+        exact (Algebra.smul_def c (d x)).symm
+      map_one_eq_zero' := d.map_one_eq_zero
+      leibniz' := d.leibniz }
+  refine ⟨D, hd, fun D' hD' => ?_⟩
+  have hEq : D'.restrictScalars ℤ = d := hu (D'.restrictScalars ℤ) hD'
+  exact Derivation.ext fun x => DFunLike.congr_fun hEq x
+
 end DerivationLift
 
 /-- A nonzero differential ideal in an integral domain extension contracts

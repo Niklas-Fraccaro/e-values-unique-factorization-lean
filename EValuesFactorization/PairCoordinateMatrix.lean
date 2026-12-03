@@ -9,7 +9,7 @@ namespace EValuesFactorization
 noncomputable section
 
 open Function LieAlgebra WideE
-open scoped TensorProduct
+open scoped Matrix TensorProduct
 
 universe u v w
 
@@ -22,11 +22,9 @@ theorem matrixDiagonal_isSemisimple (d : ι → k) :
     Module.End.IsSemisimple (Matrix.toLinAlgEquiv' (Matrix.diagonal d)) := by
   apply isSemisimple_of_eigenbasis _ (Pi.basisFun k ι) d
   intro i
-  ext j
-  by_cases h : j = i
-  · subst j
-    simp [Matrix.toLin'_apply, Matrix.diagonal_mulVec]
-  · simp [Matrix.toLin'_apply, Matrix.diagonal_mulVec, h]
+  rw [Pi.basisFun_apply]
+  change Matrix.diagonal d *ᵥ Pi.single i (1 : k) = d i • Pi.single i (1 : k)
+  exact (Matrix.diagonal_mulVec_single d i 1).trans (Pi.single_smul' i (d i) 1)
 
 end Diagonal
 
@@ -40,8 +38,9 @@ variable {k U V H : Type u} [Field k]
 def pairCoordinateMatrix (f : U →ₐc[k] H) (g : V →ₐc[k] H)
     (P : FiniteHopfMatrix k U ι) (Q : FiniteHopfMatrix k V κ) :
     letI := (pairCoordinateImage_isHopf f g).hopfAlgebra
-    FiniteHopfMatrix k (PairCoordinateImage f g) (ι ⊕ κ) :=
-  (P.map (pairCoordinateLeftBialgHom f g)).directSum (Q.map (pairCoordinateRightBialgHom f g))
+    FiniteHopfMatrix k (PairCoordinateImage f g) (ι ⊕ κ) := by
+  letI := (pairCoordinateImage_isHopf f g).hopfAlgebra
+  exact (P.map (pairCoordinateLeftBialgHom f g)).directSum (Q.map (pairCoordinateRightBialgHom f g))
 
 set_option maxHeartbeats 850000 in
 /-- The direct sum generates the common image if both of the starting representations generate. -/
@@ -59,23 +58,24 @@ theorem pairCoordinateMatrix_generates (f : U →ₐc[k] H) (g : V →ₐc[k] H)
     change x ∈ T.comap (a : U →ₐ[k] C)
     have h : Algebra.adjoin k (Set.range fun ij : ι × ι => P.matrix.val ij.1 ij.2) ≤
         T.comap (a : U →ₐ[k] C) := by
-      apply Algebra.adjoin_le.mpr
+      apply Algebra.adjoin_le
       rintro _ ⟨⟨i, j⟩, rfl⟩
       exact Algebra.subset_adjoin ⟨⟨Sum.inl i, Sum.inl j⟩, rfl⟩
     rw [hP] at h
-    exact h (Subalgebra.mem_top)
+    exact h (by simp)
   have hb (x : V) : b x ∈ T := by
     change x ∈ T.comap (b : V →ₐ[k] C)
     have h : Algebra.adjoin k (Set.range fun ij : κ × κ => Q.matrix.val ij.1 ij.2) ≤
         T.comap (b : V →ₐ[k] C) := by
-      apply Algebra.adjoin_le.mpr
+      apply Algebra.adjoin_le
       rintro _ ⟨⟨i, j⟩, rfl⟩
       exact Algebra.subset_adjoin ⟨⟨Sum.inr i, Sum.inr j⟩, rfl⟩
     rw [hQ] at h
-    exact h (Subalgebra.mem_top)
+    exact h (by simp)
   change T = ⊤
   apply top_unique
-  intro x _
+  intro x hx
+  clear hx
   let F := (pairCoordinateAlgHom f g).rangeRestrict
   obtain ⟨z, hz⟩ := x.property
   have h : F z = x := Subtype.ext hz
@@ -133,7 +133,8 @@ theorem pairCoordinateMatrix_center_diagonal (f : U →ₐc[k] H) (g : V →ₐc
   obtain ⟨d, hd⟩ := hP _ (hCentral _ (hopfInvariantDerivationsMap_surjective_of_injective a ha))
   obtain ⟨e, he⟩ := hQ _ (hCentral _ (hopfInvariantDerivationsMap_surjective_of_injective b hb))
   refine ⟨Sum.elim d e, ?_⟩
-  rw [pairCoordinateMatrix, FiniteHopfMatrix.directSum_tangent, FiniteHopfMatrix.map_tangent,
+  change hopfLieMatrix ((P.map a).directSum (Q.map b)).matrix.val D = _
+  rw [FiniteHopfMatrix.directSum_tangent, FiniteHopfMatrix.map_tangent,
     FiniteHopfMatrix.map_tangent, hd, he]
   ext i j
   cases i <;> cases j <;> simp [Matrix.diagonal_apply]

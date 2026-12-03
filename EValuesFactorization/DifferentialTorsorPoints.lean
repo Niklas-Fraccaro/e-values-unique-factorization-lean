@@ -107,4 +107,59 @@ theorem existsUnique_constant_translation_in_formalAmbient
 
 end FormalAmbient
 
+section ExtendedConstants
+
+set_option maxHeartbeats 850000
+set_option synthInstance.maxHeartbeats 85000
+
+variable {k C R S H : Type*} [Field k] [Field C] [CharZero C] [Algebra k C]
+  [CommRing R] [CommRing S] [CommRing H]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S] [HopfAlgebra k H]
+
+local notation "F" => RatFunc (LaurentSeries C)
+
+variable [groundAlgebra : Algebra k (RatFunc (LaurentSeries C))]
+  [baseAlgebra : Algebra R (RatFunc (LaurentSeries C))]
+local instance : SMul k F := groundAlgebra.toSMul
+local instance : SMul R F := baseAlgebra.toSMul
+local instance : SMul C F := (inferInstanceAs (Algebra C F)).toSMul
+variable [IsScalarTower k C (RatFunc (LaurentSeries C))]
+  [IsScalarTower k R (RatFunc (LaurentSeries C))]
+
+/-- Over a formal Laurent–log field with extended constants, two horizontal
+points over the same base differ by a group point over the extended field. -/
+theorem existsUnique_constant_translation_in_formalAmbient_of_algebra
+    (T : AffineHopfTorsor k R S H) (δ : Derivation k R R) (D : Derivation k S S)
+    (hD : ∀ r, D (algebraMap R S r) = algebraMap R S (δ r))
+    (hT : ∀ s, tensorDerivation D (T.coaction s) = T.coaction (D s))
+    (N : ℕ) (hN : N ≠ 0) (p q : S →ₐ[R] F)
+    (hp : ∀ s, formalAmbientDerivation N hN (p s) = p (D s))
+    (hq : ∀ s, formalAmbientDerivation N hN (q s) = q (D s)) :
+    ∃! g : H →ₐ[k] C, T.actPoint p ((IsScalarTower.toAlgHom k C F).comp g) = q := by
+  let d := (formalAmbientDerivation (k := C) N hN).restrictScalars k
+  let i := IsScalarTower.toAlgHom k C F
+  let a := T.pointDifference p q
+  let e := AlgEquiv.ofInjective i (algebraMap C F).injective
+  let a₀ := a.codRestrict i.range (fun h => by
+    have hZero : d (a h) = 0 := deriv_pointDifference_eq_zero T δ D d hD hT p q hp hq h
+    exact (formalAmbientDerivation_constants N hN (a h)).mp hZero)
+  let g := e.symm.toAlgHom.comp a₀
+  have hg : i.comp g = a := by
+    apply AlgHom.ext
+    intro h
+    exact congrArg Subtype.val (e.apply_symm_apply (a₀ h))
+  refine ⟨g, ?_, ?_⟩
+  · change T.actPoint p (i.comp g) = q
+    rw [hg, T.actPoint_pointDifference]
+  · intro g' hg'
+    have hg'' : i.comp g' = a := by
+      apply T.actPoint_injective p
+      rw [hg', T.actPoint_pointDifference]
+    apply AlgHom.ext
+    intro h
+    apply (algebraMap C F).injective
+    exact (AlgHom.congr_fun hg'' h).trans (AlgHom.congr_fun hg h).symm
+
+end ExtendedConstants
+
 end EValuesFactorization

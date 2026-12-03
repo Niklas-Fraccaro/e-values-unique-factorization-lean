@@ -105,7 +105,7 @@ theorem exists_laurentPolynomialUnit_mul_powerSeriesUnit
 /-- Any invertible formal Laurent frame is a finite Laurent-polynomial
 unit times a power series frame normalized to the identity at zero. -/
 theorem exists_normalized_powerSeries_of_laurentMatrix
-    {L : Type*} [NontriviallyNormedField L] (Y : (Matrix ι ι L⸨X⸩)ˣ) :
+    {L : Type*} [Field L] (Y : (Matrix ι ι L⸨X⸩)ˣ) :
     ∃ (U : (Matrix ι ι (LaurentPolynomial L))ˣ) (Z : Matrix ι ι L⟦X⟧),
       (PowerSeries.constantCoeff L).mapMatrix Z = 1 ∧
       (Y : Matrix ι ι L⸨X⸩) =
@@ -115,7 +115,8 @@ theorem exists_normalized_powerSeries_of_laurentMatrix
   let Φ : Matrix ι ι L⟦X⟧ →+* Matrix ι ι L⸨X⸩ := (ofPowerSeries ℤ L).mapMatrix
   let Ψ : Matrix ι ι (LaurentPolynomial L) →+* Matrix ι ι L⸨X⸩ :=
     laurentPolynomialToSeries.toRingHom.mapMatrix
-  obtain ⟨m, M, hM, -⟩ := exists_matrixPowerSeries_of_laurent_shift y
+  obtain ⟨m, hM⟩ := exists_map_laurentPowerTail_eq_shift y
+  let M := y.map fun f => laurentPowerTail f (-(m : ℤ))
   let a := single (m : ℤ) (1 : L)
   let b := single (-(m : ℤ)) (1 : L)
   have hba : b * a = 1 := by simp [a, b, HahnSeries.single_mul_single, HahnSeries.single_zero_one]

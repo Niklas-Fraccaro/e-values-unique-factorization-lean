@@ -98,19 +98,18 @@ private theorem dividedConnectionPrefixLogCost_le_of_log_le
     (Finset.mem_range.mp (Finset.mem_product.mp h).1)
   exact Real.toNNReal_le_toNNReal (hBound m hm i j)
 
-/-- A local Dwork--Robba estimate for the actual generic matrix implies the
-logarithmic bound required by the global summation. The stated norm estimate
-is the good-place case with initial constant one and exponent rank minus one. -/
-theorem dividedConnectionPrefixLogCost_le_of_dworkRobbaNorm
+/-- A local coefficient estimate with a fixed polynomial allowance implies
+the logarithmic prefix bound used in the global summation. -/
+theorem dividedConnectionPrefixLogCost_le_of_dworkRobbaNorm_exponent
     (T : K[X]) (hT : T ≠ 0) (hTunit : gaussNNNorm 1 T ≤ 1)
-    (U : Matrix (Fin r) (Fin r) K[X]) {p : ℕ} (hp : p.Prime)
+    (U : Matrix (Fin r) (Fin r) K[X]) {p : ℕ} (hp : p.Prime) (κ : ℕ)
     {R : ℝ} (hR : 0 < R) (hRle : R ≤ 1)
     (hEstimate : ∀ (m : ℕ) (i j : Fin r),
       ‖PowerSeries.coeff _ m (gaussPointFundamentalMatrix (zero_lt_one : (0 : ℝ≥0) < 1) T U i j)‖
-        ≤ (p : ℝ) ^ ((r - 1) * Nat.log p m) / R ^ m) (n : ℕ) :
+        ≤ (p : ℝ) ^ (κ * Nat.log p m) / R ^ m) (n : ℕ) :
     dividedConnectionPrefixLogCost T U n ≤ (n : ℝ) * radiusDefect 1 R +
-      ((r - 1 : ℕ) : ℝ) * dworkRobbaPrimeLogCorrection p n := by
-  let B := (n : ℝ) * radiusDefect 1 R + ((r - 1 : ℕ) : ℝ) * dworkRobbaPrimeLogCorrection p n
+      (κ : ℝ) * dworkRobbaPrimeLogCorrection p n := by
+  let B := (n : ℝ) * radiusDefect 1 R + (κ : ℝ) * dworkRobbaPrimeLogCorrection p n
   have hRnonneg := radiusDefect_nonneg 1 R
   have hPnonneg := dworkRobbaPrimeLogCorrection_nonneg p n
   have hB : 0 ≤ B := by dsimp [B]; positivity
@@ -122,13 +121,48 @@ theorem dividedConnectionPrefixLogCost_le_of_dworkRobbaNorm
     rw [gaussNNNorm_dividedPolynomialConnectionSequence T hT U m i j]
     exact mul_le_of_le_one_right (zero_le _) (pow_le_one₀ (zero_le _) hTunit)
   have hPol : (gaussNNNorm 1 (dividedPolynomialConnectionSequence T U m i j) : ℝ) ≤
-      (p : ℝ) ^ ((r - 1) * Nat.log p m) / R ^ m :=
+      (p : ℝ) ^ (κ * Nat.log p m) / R ^ m :=
     (NNReal.coe_le_coe.mpr hNorm).trans (hEstimate m i j)
   exact (le_max_right _ _).trans
     (logCost_le_of_dworkRobbaNorm hp hm hR hRle (NNReal.coe_nonneg _) hPol)
 
+/-- The bound with the classical rank-minus-one exponent. -/
+theorem dividedConnectionPrefixLogCost_le_of_dworkRobbaNorm
+    (T : K[X]) (hT : T ≠ 0) (hTunit : gaussNNNorm 1 T ≤ 1)
+    (U : Matrix (Fin r) (Fin r) K[X]) {p : ℕ} (hp : p.Prime)
+    {R : ℝ} (hR : 0 < R) (hRle : R ≤ 1)
+    (hEstimate : ∀ (m : ℕ) (i j : Fin r),
+      ‖PowerSeries.coeff _ m (gaussPointFundamentalMatrix (zero_lt_one : (0 : ℝ≥0) < 1) T U i j)‖
+        ≤ (p : ℝ) ^ ((r - 1) * Nat.log p m) / R ^ m) (n : ℕ) :
+    dividedConnectionPrefixLogCost T U n ≤ (n : ℝ) * radiusDefect 1 R +
+      ((r - 1 : ℕ) : ℝ) * dworkRobbaPrimeLogCorrection p n :=
+  dividedConnectionPrefixLogCost_le_of_dworkRobbaNorm_exponent T hT hTunit U hp (r - 1)
+    hR hRle hEstimate n
+
 /-- The hypothesis on the actual generic matrix at the unit Gauss radius
 implies the local inequality with the defect of that same matrix. -/
+theorem dividedConnectionPrefixLogCost_le_of_genericDworkRobba_exponent
+    (T : K[X]) (hT : T ≠ 0) (hTunit : gaussNNNorm 1 T ≤ 1)
+    (U : Matrix (Fin r) (Fin r) K[X]) {p : ℕ} (hp : p.Prime) (κ : ℕ)
+    (hR : 0 < (gaussPointMatrixCappedRadius T U 0).toReal)
+    (hEstimate : ∀ (m : ℕ) (i j : Fin r),
+      ‖PowerSeries.coeff _ m (gaussPointFundamentalMatrix (zero_lt_one : (0 : ℝ≥0) < 1) T U i j)‖
+        ≤ (p : ℝ) ^ (κ * Nat.log p m) / (gaussPointMatrixCappedRadius T U 0).toReal ^ m)
+    (n : ℕ) :
+    dividedConnectionPrefixLogCost T U n ≤ (n : ℝ) *
+      radiusDefect 1 (gaussPointMatrixCappedRadius T U 0).toReal +
+      (κ : ℝ) * dworkRobbaPrimeLogCorrection p n := by
+  have hCap : gaussPointMatrixCappedRadius T U 0 ≤ 1 := by
+    unfold gaussPointMatrixCappedRadius
+    calc
+      _ ≤ ENNReal.ofReal (Real.exp 0) := min_le_left _ _
+      _ = 1 := by simp
+  have hRle : (gaussPointMatrixCappedRadius T U 0).toReal ≤ 1 := by
+    simpa only [ENNReal.toReal_one] using ENNReal.toReal_mono ENNReal.one_ne_top hCap
+  exact dividedConnectionPrefixLogCost_le_of_dworkRobbaNorm_exponent T hT hTunit U hp κ
+    hR hRle hEstimate n
+
+/-- The actual generic-radius bound with the classical rank-minus-one exponent. -/
 theorem dividedConnectionPrefixLogCost_le_of_genericDworkRobba
     (T : K[X]) (hT : T ≠ 0) (hTunit : gaussNNNorm 1 T ≤ 1)
     (U : Matrix (Fin r) (Fin r) K[X]) {p : ℕ} (hp : p.Prime)
@@ -139,15 +173,9 @@ theorem dividedConnectionPrefixLogCost_le_of_genericDworkRobba
     (n : ℕ) :
     dividedConnectionPrefixLogCost T U n ≤ (n : ℝ) *
       radiusDefect 1 (gaussPointMatrixCappedRadius T U 0).toReal +
-      ((r - 1 : ℕ) : ℝ) * dworkRobbaPrimeLogCorrection p n := by
-  have hCap : gaussPointMatrixCappedRadius T U 0 ≤ 1 := by
-    unfold gaussPointMatrixCappedRadius
-    calc
-      _ ≤ ENNReal.ofReal (Real.exp 0) := min_le_left _ _
-      _ = 1 := by simp
-  have hRle : (gaussPointMatrixCappedRadius T U 0).toReal ≤ 1 := by
-    simpa only [ENNReal.toReal_one] using ENNReal.toReal_mono ENNReal.one_ne_top hCap
-  exact dividedConnectionPrefixLogCost_le_of_dworkRobbaNorm T hT hTunit U hp hR hRle hEstimate n
+      ((r - 1 : ℕ) : ℝ) * dworkRobbaPrimeLogCorrection p n :=
+  dividedConnectionPrefixLogCost_le_of_genericDworkRobba_exponent T hT hTunit U hp (r - 1)
+    hR hEstimate n
 
 /-- The unit-capped radius of the actual generic matrix is positive over
 a p-adic normed extension for every nonzero clearing polynomial. -/

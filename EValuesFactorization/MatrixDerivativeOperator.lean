@@ -68,7 +68,7 @@ theorem norm_matrixDerivativeOperator_le (δ : Derivation K L L) (hδ : ∀ a, �
 /-- Scalar multiplication preserves a bound for the complete orbit of a vector
 under a connection with a contractive scalar derivation. -/
 theorem norm_iterate_smul_le_of_boundedOrbit {F V : Type*} [NormedField F]
-    [NormedAddCommGroup V] [IsUltrametricDist V] [Module F V] [NormSMulClass F V]
+    [NormedAddCommGroup V] [IsUltrametricDist V] [NormedSpace F V]
     (δ : F → F) (D : V →+ V) (hδ : ∀ a, ‖δ a‖ ≤ ‖a‖)
     (hD : ∀ a x, D (a • x) = a • D x + δ a • x) :
     ∀ (n : ℕ) (x : V) {B : ℝ}, 0 ≤ B →

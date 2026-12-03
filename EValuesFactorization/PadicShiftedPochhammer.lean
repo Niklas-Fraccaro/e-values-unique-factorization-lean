@@ -296,11 +296,16 @@ theorem tendsto_norm_shiftedPochhammer_rpow_padic (p : ℕ) [Fact p.Prime] (a : 
 /-- Multiplication by the scalar Fourier Pochhammer factors divides the
 ordinary convergence radius by the factorial factor. -/
 theorem radius_mul_shiftedPochhammer_padic (p : ℕ) [Fact p.Prime] (a : ℚ)
-    (ha : ∀ z : ℤ, a ≠ (z : ℚ)) (hDen : ¬ p ∣ a.den) (c : ℕ → ℚ_[p]) :
-    (FormalMultilinearSeries.ofScalars ℚ_[p]
-      (fun n => c n * (ascPochhammer ℚ_[p] n).eval ((a : ℚ_[p]) + 1))).radius =
-      (FormalMultilinearSeries.ofScalars ℚ_[p] c).radius / (padicFactorialRadius p : ℝ≥0∞) := by
-  let g (n : ℕ) := (ascPochhammer ℚ_[p] n).eval ((a : ℚ_[p]) + 1)
+    (ha : ∀ z : ℤ, a ≠ (z : ℚ)) (hDen : ¬ p ∣ a.den) {F : Type*}
+    [NontriviallyNormedField F] [NormedAlgebra ℚ_[p] F] (c : ℕ → F) :
+    (FormalMultilinearSeries.ofScalars F
+      (fun n => c n * (ascPochhammer F n).eval ((a : F) + 1))).radius =
+      (FormalMultilinearSeries.ofScalars F c).radius / (padicFactorialRadius p : ℝ≥0∞) := by
+  let g (n : ℕ) := (ascPochhammer F n).eval ((a : F) + 1)
+  have hg (n : ℕ) : ‖g n‖ = ‖(ascPochhammer ℚ_[p] n).eval ((a : ℚ_[p]) + 1)‖ := by
+    have hMap : algebraMap ℚ_[p] F ((ascPochhammer ℚ_[p] n).eval ((a : ℚ_[p]) + 1)) = g n := by
+      rw [← eval₂_at_apply, ← eval_map, ascPochhammer_map, map_add, map_one, map_ratCast]
+    rw [← hMap, norm_algebraMap']
   let w (n : ℕ) : ℝ≥0∞ := (‖g n‖₊ ^ (1 / (n : ℝ)) : ℝ≥0)
   let u (n : ℕ) : ℝ≥0∞ := (w n)⁻¹
   let v (n : ℕ) : ℝ≥0∞ := 1 / (‖c n‖₊ ^ (1 / (n : ℝ)) : ℝ≥0)
@@ -308,20 +313,20 @@ theorem radius_mul_shiftedPochhammer_padic (p : ℕ) [Fact p.Prime] (a : ℚ)
     apply ENNReal.tendsto_coe.mpr
     have hReal : Tendsto (fun n : ℕ => ((‖g n‖₊ ^ (1 / (n : ℝ)) : ℝ≥0) : ℝ))
         atTop (𝓝 (padicFactorialRadius p : ℝ)) := by
-      simpa only [NNReal.coe_rpow, coe_nnnorm] using
+      simpa only [NNReal.coe_rpow, coe_nnnorm, hg] using
         tendsto_norm_shiftedPochhammer_rpow_padic p a ha hDen
     exact NNReal.tendsto_coe.mp hReal
   have hu : Tendsto u atTop (𝓝 ((padicFactorialRadius p : ℝ≥0∞)⁻¹)) :=
     ENNReal.tendsto_inv_iff.2 hw
-  have hCoeff (b : ℕ → ℚ_[p]) (n : ℕ) :
-      ‖FormalMultilinearSeries.ofScalars ℚ_[p] b n‖₊ = ‖b n‖₊ :=
-    NNReal.coe_injective (FormalMultilinearSeries.ofScalars_norm ℚ_[p] b n)
+  have hCoeff (b : ℕ → F) (n : ℕ) :
+      ‖FormalMultilinearSeries.ofScalars F b n‖₊ = ‖b n‖₊ :=
+    NNReal.coe_injective (FormalMultilinearSeries.ofScalars_norm F b n)
   have hPoint (n : ℕ) : (1 / (‖c n * g n‖₊ ^ (1 / (n : ℝ)) : ℝ≥0) : ℝ≥0∞) =
       u n * v n := by
     rw [nnnorm_mul, NNReal.mul_rpow, ENNReal.coe_mul, one_div,
       ENNReal.mul_inv (Or.inr ENNReal.coe_ne_top) (Or.inl ENNReal.coe_ne_top)]
     simp only [u, v, w, one_div, mul_comm]
-  change (FormalMultilinearSeries.ofScalars ℚ_[p] (fun n => c n * g n)).radius = _
+  change (FormalMultilinearSeries.ofScalars F (fun n => c n * g n)).radius = _
   rw [FormalMultilinearSeries.radius_eq_liminf, FormalMultilinearSeries.radius_eq_liminf]
   simp only [hCoeff, hPoint]
   rw [ENNReal.div_eq_inv_mul]

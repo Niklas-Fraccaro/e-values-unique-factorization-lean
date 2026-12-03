@@ -1,4 +1,5 @@
 import EValuesFactorization.FourierBlockRadius
+import EValuesFactorization.FourierLogBlockEquiv
 import EValuesFactorization.LaplaceCoefficientArithmetic
 
 /-! The factorial-free Fourier Pochhammer action on the formal logarithmic modes. -/
@@ -63,6 +64,28 @@ theorem rowLog_aeval {ι : Type*} [Fintype ι] [DecidableEq ι]
   | monomial n a =>
     simp only [aeval_monomial, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
       vecMul_smul_matrix, map_smul, LinearMap.smul_apply, hPow]
+
+/-- The transformed logarithmic coefficients are the signed rising
+Pochhammer action on the actual source coefficients. -/
+theorem fourierLogBlockEquiv_coeff_succ (a : K) (ha : ∀ n : ℤ, a ≠ (n : K))
+    (s : K[X]⸨X⸩) (n : ℕ) :
+    (fourierLogBlockEquiv a ha s).coeff ((n : ℤ) + 1) = (-1 : K) ^ n •
+      shiftedPolynomialDifferentialOperator (a + 1) (ascPochhammer K n) (s.coeff (n : ℤ)) := by
+  have h := generalizedLogLaplaceSeries_rising_source_mode a
+    (logMixing_noninteger_forward_nonzero a ha) (fourierLogBlockEquiv a ha s) n
+  rw [fourierLogBlockEquiv_laplace] at h
+  rw [h, smul_smul, ← mul_pow]
+  simp
+
+/-- In a logarithmic row representation the same coefficient is computed by
+right multiplication with the Pochhammer polynomial of the nilpotent part. -/
+theorem fourierLogBlockEquiv_coeff_of_logRow {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (a : K) (ha : ∀ n : ℤ, a ≠ (n : K)) (J : (ι → K) →ₗ[K] K[X]) (N : Matrix ι ι K)
+    (hJ : ∀ v, J (v ᵥ* N) = (J v).derivative) (s : K[X]⸨X⸩) (n : ℕ) (v : ι → K)
+    (hRow : s.coeff (n : ℤ) = J v) :
+    (fourierLogBlockEquiv a ha s).coeff ((n : ℤ) + 1) = (-1 : K) ^ n •
+      J (v ᵥ* aeval (N + (a + 1) • 1) (ascPochhammer K n)) := by
+  rw [fourierLogBlockEquiv_coeff_succ, hRow, rowLog_aeval J N hJ]
 
 /-- An exact logarithmic Fourier realization yields the matrix coefficient formula on
 the entire direct sum. The sign and index shift record the source convention of

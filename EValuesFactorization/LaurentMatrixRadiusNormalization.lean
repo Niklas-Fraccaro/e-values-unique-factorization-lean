@@ -37,7 +37,7 @@ theorem matrixLaurentRadius_single_smul (m : ℤ) (A : Matrix ι ι K⸨X⸩) :
     omega
   rw [h, powerSeriesRadius_laurentPowerTail]
 
-theorem laurentPolynomialToSeries_comp_toLaurent :
+theorem laurentPolynomialToSeries_comp_toLaurent {K : Type*} [Field K] :
     laurentPolynomialToSeries.toRingHom.comp (Polynomial.toLaurent (R := K)) =
       (ofPowerSeries ℤ K).comp Polynomial.coeToPowerSeries.ringHom := by
   apply Polynomial.ringHom_ext
@@ -53,7 +53,8 @@ theorem laurentPolynomialToSeries_comp_toLaurent :
 
 /-- A single nonnegative coordinate power clears all negative degrees in a
 finite Laurent matrix. -/
-theorem exists_polynomialMatrix_of_laurent_shift (U : Matrix ι ι (LaurentPolynomial K)) :
+theorem exists_polynomialMatrix_of_laurent_shift {K : Type*} [Field K]
+    (U : Matrix ι ι (LaurentPolynomial K)) :
     ∃ (m : ℕ) (Q : Matrix ι ι K[X]),
       (ofPowerSeries ℤ K).mapMatrix (Polynomial.coeToPowerSeries.ringHom.mapMatrix Q) =
         single (m : ℤ) (1 : K) • laurentPolynomialToSeries.toRingHom.mapMatrix U := by

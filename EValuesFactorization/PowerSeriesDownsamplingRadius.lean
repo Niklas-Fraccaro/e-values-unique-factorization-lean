@@ -38,29 +38,35 @@ private theorem le_radius_of_downsample {s : ℝ≥0} (f : K⟦X⟧) (m : ℕ)
       NNReal.coe_pow, ← pow_mul] using hC j
   · simpa only [FormalMultilinearSeries.ofScalars_norm, hsupport n hn, norm_zero, zero_mul] using hC₀.le
 
+private theorem exists_nnreal_pow_eq {m : ℕ} (hm : 0 < m) (s : ℝ≥0) : ∃ t : ℝ≥0, t ^ m = s := by
+  refine ⟨s ^ (m : ℝ)⁻¹, ?_⟩
+  rw [← NNReal.rpow_mul_natCast, inv_mul_cancel₀ (by exact_mod_cast hm.ne'), NNReal.rpow_one]
+
+/-- Keeping only the coefficients in degrees divisible by `m` raises the
+lower bound for the convergence radius to its `m`th power. -/
+theorem powerSeriesRadius_pow_le_downsample {m : ℕ} (hm : 0 < m) (f : K⟦X⟧) :
+    powerSeriesRadius f ^ m ≤ powerSeriesRadius (downsamplePowerSeries m f) := by
+  apply ENNReal.le_of_forall_nnreal_lt
+  intro s hs
+  obtain ⟨t, rfl⟩ := exists_nnreal_pow_eq hm s
+  have ht : (t : ℝ≥0∞) < powerSeriesRadius f := by
+    apply lt_of_not_ge
+    intro h
+    apply (not_le_of_gt hs)
+    rw [ENNReal.coe_pow]
+    exact pow_le_pow_left₀ (zero_le _) h _
+  exact pow_le_radius_downsample f m ht
+
 /-- For a series supported in multiples of the positive degree `m`, the
 downsampled radius is the `m`th power of its radius, including zero and infinity. -/
 theorem powerSeriesRadius_downsample_of_support {m : ℕ} (hm : 0 < m) (f : K⟦X⟧)
     (hsupport : ∀ n : ℕ, ¬ m ∣ n → PowerSeries.coeff K n f = 0) :
     powerSeriesRadius (downsamplePowerSeries m f) = powerSeriesRadius f ^ m := by
-  have root (s : ℝ≥0) : ∃ t : ℝ≥0, t ^ m = s := by
-    refine ⟨s ^ (m : ℝ)⁻¹, ?_⟩
-    rw [← NNReal.rpow_mul_natCast, inv_mul_cancel₀ (by exact_mod_cast hm.ne'), NNReal.rpow_one]
-  apply le_antisymm
-  · apply ENNReal.le_of_forall_nnreal_lt
-    intro s hs
-    obtain ⟨t, rfl⟩ := root s
-    rw [ENNReal.coe_pow]
-    exact pow_le_pow_left₀ (zero_le _) (le_radius_of_downsample f m hs hsupport) _
-  · apply ENNReal.le_of_forall_nnreal_lt
-    intro s hs
-    obtain ⟨t, rfl⟩ := root s
-    have ht : (t : ℝ≥0∞) < powerSeriesRadius f := by
-      apply lt_of_not_ge
-      intro h
-      apply (not_le_of_gt hs)
-      rw [ENNReal.coe_pow]
-      exact pow_le_pow_left₀ (zero_le _) h _
-    exact pow_le_radius_downsample f m ht
+  refine le_antisymm ?_ (powerSeriesRadius_pow_le_downsample hm f)
+  apply ENNReal.le_of_forall_nnreal_lt
+  intro s hs
+  obtain ⟨t, rfl⟩ := exists_nnreal_pow_eq hm s
+  rw [ENNReal.coe_pow]
+  exact pow_le_pow_left₀ (zero_le _) (le_radius_of_downsample f m hs hsupport) _
 
 end EValuesFactorization

@@ -15,24 +15,6 @@ open Function LieAlgebra WideE
 
 universe u v w
 
-section Naturality
-
-variable {k A B C : Type u} [Field k]
-  [CommRing A] [HopfAlgebra k A] [CommRing B] [HopfAlgebra k B] [CommRing C] [HopfAlgebra k C]
-
-/-- Invariant derivation pullback is contravariantly functorial. -/
-theorem hopfInvariantDerivationsMap_comp_apply
-    (f : A →ₐc[k] B) (g : B →ₐc[k] C) (D : hopfInvariantDerivations k C) :
-    hopfInvariantDerivationsMap (g.comp f) D =
-      hopfInvariantDerivationsMap f (hopfInvariantDerivationsMap g D) := by
-  apply hopfInvariantDerivations_ext
-  intro x
-  rw [hopfInvariantDerivationsMap_counit, hopfInvariantDerivationsMap_counit,
-    hopfInvariantDerivationsMap_counit]
-  rfl
-
-end Naturality
-
 section Dominance
 
 variable {k Q A S B : Type u} [Field k] [CharZero k] [IsAlgClosed k]

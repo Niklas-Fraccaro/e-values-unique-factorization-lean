@@ -84,7 +84,7 @@ set_option maxHeartbeats 1500000 in
 /-- A finite Laurent prefactor shifts the lower bound on the indices by
 a fixed amount and preserves uniform exponential growth. -/
 theorem exists_uniform_archimedean_finiteLaurentMatrix_mul_coeff_bound
-    {F : Type*} [NontriviallyNormedField F] [Finite (F →+* ℂ)]
+    {F : Type*} [Field F] [Finite (F →+* ℂ)]
     (P : Matrix J J (LaurentPolynomial F)) (Y : Matrix J J F⟦X⟧) {B : ℝ} (hB : 1 ≤ B)
     (hY : ∀ (σ : F →+* ℂ) n i j, ‖σ (PowerSeries.coeff F n (Y i j))‖ ≤ B ^ (n + 1)) :
     let W := laurentPolynomialToSeries.toRingHom.mapMatrix P * (ofPowerSeries ℤ F).mapMatrix Y
@@ -121,5 +121,21 @@ theorem exists_uniform_archimedean_finiteLaurentMatrix_mul_coeff_bound
     rw [← hShift, show -(m : ℤ) + (n : ℤ) + (m : ℤ) = (n : ℤ) by omega,
       ofPowerSeries_apply_coeff]
     exact hBound σ n i j
+
+/-- A normalized cleared Euler gauge supplies exponential conjugate bounds
+for its original Laurent frame, including a common lower Laurent index. -/
+theorem exists_uniform_archimedean_laurentEulerFrame_coeff_bound
+    (T : K[X]) (hT : T.coeff 0 ≠ 0) (U : Matrix J J K[X]) (M : Matrix J J K)
+    (P : Matrix J J (LaurentPolynomial K)) (Z : Matrix J J K⟦X⟧)
+    (hZ₀ : (PowerSeries.constantCoeff K).mapMatrix Z = 1)
+    (hEq : (T : K⟦X⟧) • (Z.map powerSeriesEuler + Z * (PowerSeries.C K).mapMatrix M) =
+      Polynomial.coeToPowerSeries.ringHom.mapMatrix U * Z) :
+    let V := laurentPolynomialToSeries.toRingHom.mapMatrix P * (ofPowerSeries ℤ K).mapMatrix Z
+    ∃ a : ℤ, ∃ C : ℝ, 1 ≤ C ∧
+      (∀ i j k, k < a → (V i j).coeff k = 0) ∧
+      ∀ (σ : K →+* ℂ) (n : ℕ) i j, ‖σ ((V i j).coeff (a + (n : ℤ)))‖ ≤ C ^ (n + 1) := by
+  obtain ⟨B, hB, hBound⟩ :=
+    exists_uniform_archimedean_clearedEulerReduction_coeff_bound T U hT Z M hZ₀ hEq
+  exact exists_uniform_archimedean_finiteLaurentMatrix_mul_coeff_bound P Z hB hBound
 
 end EValuesFactorization

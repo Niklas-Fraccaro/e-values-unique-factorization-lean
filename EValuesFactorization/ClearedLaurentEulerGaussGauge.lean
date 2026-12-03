@@ -12,7 +12,8 @@ namespace EValuesFactorization
 
 variable {K : Type*} [Field K] [CharZero K]
 
-private def rationalEvalFiniteLaurent : LaurentPolynomial K →+* RatFunc K :=
+/-- Include Laurent polynomials in the rational parameter field. -/
+def rationalEvalFiniteLaurent : LaurentPolynomial K →+* RatFunc K :=
   LaurentPolynomial.eval₂ (algebraMap K (RatFunc K)) (Units.mk0 RatFunc.X RatFunc.X_ne_zero)
 
 omit [CharZero K] in

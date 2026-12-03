@@ -31,9 +31,9 @@ def blockDiagonalKernelUnitriangularPresentation :
   letI := (blockDiagonalKernelIdeal_isHopf b U.val hΔ hu).quotientHopf
   let π := Ideal.Quotient.mk I
   let W := Units.map (π.mapMatrix : Matrix (Fin n) (Fin n) H →+* Matrix (Fin n) (Fin n) K).toMonoidHom U
-  obtain ⟨hD, he, hG⟩ := blockDiagonalKernelMatrix_relations b U.val hΔ hu hε hGen
-  obtain ⟨ht, hd⟩ := blockDiagonalKernelMatrix_unitriangular b U.val hΔ hu hb hε
-  exact ⟨W, hD, he, ht, hd, hG⟩
+  let h := blockDiagonalKernelMatrix_relations b U.val hΔ hu hε hGen
+  let hTri := blockDiagonalKernelMatrix_unitriangular b U.val hΔ hu hb hε
+  exact ⟨W, h.1, h.2.1, hTri.1, hTri.2, h.2.2⟩
 
 include hε hb hGen in
 /-- The coordinate ring of the actual diagonal-block kernel is a finite polynomial algebra. -/

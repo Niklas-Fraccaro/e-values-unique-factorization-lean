@@ -11,7 +11,7 @@ open scoped Matrix
 
 namespace EValuesFactorization
 
-variable {K J : Type*} [NontriviallyNormedField K] [Fintype J] [DecidableEq J]
+variable {K J : Type*} [Field K] [Fintype J] [DecidableEq J]
 
 private def flattenMatrix : Matrix J J K ≃ₗ[K] ((J × J) → K) where
   toFun V i := V i.1 i.2

@@ -1,4 +1,5 @@
 import EValuesFactorization.HopfKernelMap
+import EValuesFactorization.HopfInvariantDifferentialTransport
 import WideE.HopfLieDerivation
 import WideE.HopfLieMap
 
@@ -11,24 +12,6 @@ noncomputable section
 open Function TrivSqZeroExt WideE
 
 universe u
-
-section Extensionality
-
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
-
-/-- Invariant derivations are distinguished by evaluation at the identity. -/
-theorem hopfInvariantDerivations_ext (D E : hopfInvariantDerivations k H)
-    (h : ∀ a, Bialgebra.counitAlgHom k H (D.val a) = Bialgebra.counitAlgHom k H (E.val a)) :
-    D = E := by
-  let θ := hopfLieVectorInvariantDerivations (k := k) (H := H)
-  apply θ.symm.injective
-  apply LinearMap.ext
-  intro x
-  obtain ⟨a, rfl⟩ := hopfCotangentProjection_surjective k H x
-  rw [← hopfLieVectorInvariantDerivations_counit (θ.symm D) a, θ.apply_symm_apply,
-    ← hopfLieVectorInvariantDerivations_counit (θ.symm E) a, θ.apply_symm_apply, h]
-
-end Extensionality
 
 section Kernel
 

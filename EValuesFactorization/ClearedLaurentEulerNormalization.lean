@@ -11,7 +11,7 @@ open scoped LaurentSeries PowerSeries
 
 namespace EValuesFactorization
 
-variable {K ι : Type*} [NontriviallyNormedField K] [Fintype ι] [DecidableEq ι]
+variable {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι]
 
 /-- A finite Laurent polynomial with regular formal expansion is an ordinary
 polynomial. This identifies the numerator after a finite Laurent gauge. -/
@@ -60,12 +60,13 @@ set_option maxHeartbeats 1300000 in
 /-- Finite Laurent normalization leaves the cleared denominator unchanged.
 The new numerator is polynomial, the power-series frame is normalized, and
 the residue remains the original constant matrix. -/
-theorem exists_normalized_clearedLaurentEuler_equation
-    (T : K[X]) (U : Matrix ι ι K[X]) (Y : (Matrix ι ι K⸨X⸩)ˣ) (M : Matrix ι ι K)
+theorem exists_normalized_clearedLaurentEuler_equation_of_laurentNumerator
+    (T : K[X]) (A : Matrix ι ι (LaurentPolynomial K)) (Y : (Matrix ι ι K⸨X⸩)ˣ)
+    (M : Matrix ι ι K)
     (hY : ofPowerSeries ℤ K (T : K⟦X⟧) •
       ((Y : Matrix ι ι K⸨X⸩).map laurentEuler +
         (Y : Matrix ι ι K⸨X⸩) * (HahnSeries.C : K →+* K⸨X⸩).mapMatrix M) =
-      ((ofPowerSeries ℤ K).comp Polynomial.coeToPowerSeries.ringHom).mapMatrix U *
+      laurentPolynomialToSeries.toRingHom.mapMatrix A *
         (Y : Matrix ι ι K⸨X⸩)) :
     ∃ (L : (Matrix ι ι (LaurentPolynomial K))ˣ) (U' : Matrix ι ι K[X]) (Z : Matrix ι ι K⟦X⟧),
       (PowerSeries.constantCoeff K).mapMatrix Z = 1 ∧
@@ -76,13 +77,12 @@ theorem exists_normalized_clearedLaurentEuler_equation
         Polynomial.coeToPowerSeries.ringHom.mapMatrix U' * Z ∧
       let P : Matrix ι ι (LaurentPolynomial K) := L
       Polynomial.toLaurent T • P.map finiteLaurentEuler + P * Polynomial.toLaurent.mapMatrix U' =
-        Polynomial.toLaurent.mapMatrix U * P := by
+        A * P := by
   let τ : K[X] →+* K⟦X⟧ := Polynomial.coeToPowerSeries.ringHom
   let φ := ofPowerSeries ℤ K
   let ψ : LaurentPolynomial K →+* K⸨X⸩ := laurentPolynomialToSeries.toRingHom
   let Φ : Matrix ι ι K⟦X⟧ →+* Matrix ι ι K⸨X⸩ := φ.mapMatrix
   let Ψ : Matrix ι ι (LaurentPolynomial K) →+* Matrix ι ι K⸨X⸩ := ψ.mapMatrix
-  let A := Polynomial.toLaurent.mapMatrix U
   let T₀ := Polynomial.toLaurent T
   let t := φ (T : K⟦X⟧)
   let C₀ := (PowerSeries.C K).mapMatrix M
@@ -95,8 +95,6 @@ theorem exists_normalized_clearedLaurentEuler_equation
   let Pₗ := Ψ P
   let Zₗ := Φ Z
   have hT : ψ T₀ = t := RingHom.congr_fun (laurentPolynomialToSeries_comp_toLaurent (K := K)) T
-  have hA : Ψ A = (φ.comp τ).mapMatrix U := Matrix.ext fun i j =>
-    RingHom.congr_fun (laurentPolynomialToSeries_comp_toLaurent (K := K)) (U i j)
   have hGauge : T₀ • D + P * B = A * P := by
     have hPPi : P * Pi = 1 := L.mul_inv
     change T₀ • D + P * (Pi * (A * P - T₀ • D)) = _
@@ -123,9 +121,9 @@ theorem exists_normalized_clearedLaurentEuler_equation
         (t • Ψ D) * Zₗ + Pₗ * (t • (Zₗ.map laurentEuler + Zₗ * Cₗ)) := by
       rw [hInside, smul_add, Matrix.smul_mul, Matrix.mul_smul]
     change t • ((Y : Matrix ι ι K⸨X⸩).map laurentEuler + (Y : Matrix ι ι K⸨X⸩) * Cₗ) =
-      (φ.comp τ).mapMatrix U * (Y : Matrix ι ι K⸨X⸩) at hY
+      Ψ A * (Y : Matrix ι ι K⸨X⸩) at hY
     have hFact : (Y : Matrix ι ι K⸨X⸩) = Pₗ * Zₗ := hFactor
-    rw [← hA, hFact, hLeft, ← mul_assoc (Ψ A), ← hGaugeL, add_mul, mul_assoc] at hY
+    rw [hFact, hLeft, ← mul_assoc (Ψ A), ← hGaugeL, add_mul, mul_assoc] at hY
     exact (L.isUnit.map Ψ).mul_left_cancel (add_left_cancel hY)
   let Fbody := (T : K⟦X⟧) • (Z.map powerSeriesEuler + Z * C₀)
   have hBody : Φ Fbody = Ψ B * Zₗ := by
@@ -161,5 +159,30 @@ theorem exists_normalized_clearedLaurentEuler_equation
   · change T₀ • D + P * Polynomial.toLaurent.mapMatrix U' = A * P
     rw [hLa']
     exact hGauge
+
+/-- Finite Laurent normalization leaves the cleared denominator unchanged. -/
+theorem exists_normalized_clearedLaurentEuler_equation
+    (T : K[X]) (U : Matrix ι ι K[X]) (Y : (Matrix ι ι K⸨X⸩)ˣ) (M : Matrix ι ι K)
+    (hY : ofPowerSeries ℤ K (T : K⟦X⟧) •
+      ((Y : Matrix ι ι K⸨X⸩).map laurentEuler +
+        (Y : Matrix ι ι K⸨X⸩) * (HahnSeries.C : K →+* K⸨X⸩).mapMatrix M) =
+      ((ofPowerSeries ℤ K).comp Polynomial.coeToPowerSeries.ringHom).mapMatrix U *
+        (Y : Matrix ι ι K⸨X⸩)) :
+    ∃ (L : (Matrix ι ι (LaurentPolynomial K))ˣ) (U' : Matrix ι ι K[X]) (Z : Matrix ι ι K⟦X⟧),
+      (PowerSeries.constantCoeff K).mapMatrix Z = 1 ∧
+      (Y : Matrix ι ι K⸨X⸩) =
+        laurentPolynomialToSeries.toRingHom.mapMatrix (L : Matrix ι ι (LaurentPolynomial K)) *
+          (ofPowerSeries ℤ K).mapMatrix Z ∧
+      (T : K⟦X⟧) • (Z.map powerSeriesEuler + Z * (PowerSeries.C K).mapMatrix M) =
+        Polynomial.coeToPowerSeries.ringHom.mapMatrix U' * Z ∧
+      let P : Matrix ι ι (LaurentPolynomial K) := L
+      Polynomial.toLaurent T • P.map finiteLaurentEuler + P * Polynomial.toLaurent.mapMatrix U' =
+        Polynomial.toLaurent.mapMatrix U * P := by
+  have hA : laurentPolynomialToSeries.toRingHom.mapMatrix (Polynomial.toLaurent.mapMatrix U) =
+      ((ofPowerSeries ℤ K).comp Polynomial.coeToPowerSeries.ringHom).mapMatrix U :=
+    Matrix.ext fun i j =>
+      RingHom.congr_fun (laurentPolynomialToSeries_comp_toLaurent (K := K)) (U i j)
+  exact exists_normalized_clearedLaurentEuler_equation_of_laurentNumerator
+    T (Polynomial.toLaurent.mapMatrix U) Y M (by rwa [hA])
 
 end EValuesFactorization

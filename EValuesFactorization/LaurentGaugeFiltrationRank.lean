@@ -35,6 +35,30 @@ private theorem coeff_single_one_mul (m j : ℤ) (x : K⸨X⸩) :
     (single m (1 : K) * x).coeff j = x.coeff (j - m) := by
   conv_lhs => rw [show j = (j - m) + m by omega, HahnSeries.coeff_single_mul_add, one_mul]
 
+private theorem coeff_single_one_smul_apply {J : Type*} (x : J → K⸨X⸩)
+    (m j : ℤ) (i : J) :
+    ((single m (1 : K) • x) i).coeff j = (x i).coeff (j - m) :=
+  coeff_single_one_mul m j (x i)
+
+private theorem coeff_of_vector_shift {J : Type*} {x y : J → K⸨X⸩} {m : ℤ}
+    (h : x = single m (1 : K) • y) (i : J) (j : ℤ) :
+    (x i).coeff j = (y i).coeff (j - m) := by
+  rw [h, coeff_single_one_smul_apply]
+
+private theorem vanishesBelow_of_vector_shift {J : Type*} {x y : J → K⸨X⸩} {m b : ℤ}
+    (h : x = single m (1 : K) • y) (hy : ∀ i, LaurentCoeffVanishBelow b (y i)) (i : J) :
+    LaurentCoeffVanishBelow (m + b) (x i) := by
+  intro j hj
+  exact (coeff_of_vector_shift h i j).trans (hy i _ (by omega))
+
+private theorem laurentPolynomialToSeriesAtInfinity_T (m : ℤ) :
+    laurentPolynomialToSeriesAtInfinity (LaurentPolynomial.T m : LaurentPolynomial K) =
+      single (-m) (1 : K) := by
+  change laurentPolynomialToSeries (LaurentPolynomial.invert
+    (LaurentPolynomial.T m : LaurentPolynomial K)) = _
+  rw [LaurentPolynomial.invert_T]
+  exact laurentPolynomialToSeries_single (-m) 1
+
 /-- At the origin, read the first coefficient allowed by the codomain truncation. -/
 def laurentGaugeLeadingCoeff (H₀ Hinf : Matrix ι ι K⸨X⸩) (n : ℕ) :
     laurentGaugeCodomain H₀ Hinf n →ₗ[K] (ι → K) where
@@ -136,29 +160,23 @@ theorem exists_surjective_laurentGaugeLeadingCoeff
     dsimp only [v]
     rw [laurentGaugeAction_mul_T]
     have hMap : fInf (LaurentPolynomial.T (-(n : ℤ))) = single (n : ℤ) (1 : K) := by
-      change laurentPolynomialToSeries (LaurentPolynomial.invert (LaurentPolynomial.T (-(n : ℤ)))) = _
-      rw [LaurentPolynomial.invert_T, neg_neg]
-      exact laurentPolynomialToSeries_single (n : ℤ) (1 : K)
+      simpa only [neg_neg] using laurentPolynomialToSeriesAtInfinity_T (K := K) (-(n : ℤ))
     rw [hMap]
-  have hOriginMem (i : ι) : LaurentCoeffVanishBelow (-(n : ℤ) - 1) (laurentGaugeAction A f v i) := by
+  have hOriginP (i : ι) : LaurentCoeffVanishBelow (-1) (laurentGaugeAction A f P i) := by
     intro k hk
-    rw [hShiftOrigin, Pi.smul_apply, smul_eq_mul, coeff_single_one_mul]
-    rw [hOrigin i (k - -(n : ℤ)) (by omega)]
-    change (single (-1 : ℤ) (d i)).coeff (k - -(n : ℤ)) = 0
     have ht : LaurentCoeffVanishBelow (-1) (target i) :=
       laurentCoeffVanishBelow_iff_orderTop.mpr orderTop_single_le
-    exact ht _ (by omega)
+    exact (hOrigin i k (by omega)).trans (ht k hk)
+  have hOriginMem (i : ι) : LaurentCoeffVanishBelow (-(n : ℤ) - 1) (laurentGaugeAction A f v i) :=
+    vanishesBelow_of_vector_shift hShiftOrigin hOriginP i
   have hInfMem (i : ι) : LaurentCoeffVanishBelow (-(n : ℤ)) (laurentGaugeAction B fInf v i) := by
-    rw [hShiftInf, Pi.smul_apply, smul_eq_mul]
     have hN : u - b ≤ (N : ℤ) := by dsimp only [N]; omega
     have hn' : (N : ℤ) ≤ n := by exact_mod_cast hn
-    have ht : LaurentCoeffVanishBelow (n : ℤ) (single (n : ℤ) (1 : K)) :=
-      laurentCoeffVanishBelow_iff_orderTop.mpr orderTop_single_le
-    exact (ht.mul (hInf i)).mono (by omega)
+    exact (vanishesBelow_of_vector_shift hShiftInf hInf i).mono (by omega)
   refine ⟨⟨v, hOriginMem, hInfMem⟩, ?_⟩
   funext i
   change (laurentGaugeAction A f v i).coeff (-(n : ℤ) - 1) = d i
-  rw [hShiftOrigin, Pi.smul_apply, smul_eq_mul, coeff_single_one_mul,
+  rw [coeff_of_vector_shift hShiftOrigin,
     show -(n : ℤ) - 1 - -(n : ℤ) = -1 by omega, hOrigin i (-1) (by decide)]
   exact coeff_single_same _ _
 

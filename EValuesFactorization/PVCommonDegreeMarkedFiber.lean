@@ -90,7 +90,7 @@ local notation "X" => pvConstantsTorsor dB dU hU mU cU flatU ftU
 local notation "Y" => pvConstantsTorsor dB dV hV mV cV flatV ftV
 local notation "j" => pvConstantBialgMap dB dU dV hU hV f hf mU mV cU cV
 
-private theorem pvOrdinaryFiberChart_natural_eval
+theorem pvOrdinaryFiberChart_natural_eval
     (b : B →ₐ[k] k) (s : U →ₐ[k] k) (t : V →ₐ[k] k)
     (hs : s.comp (IsScalarTower.toAlgHom k B U) = b)
     (ht : t.comp (IsScalarTower.toAlgHom k B V) = b)

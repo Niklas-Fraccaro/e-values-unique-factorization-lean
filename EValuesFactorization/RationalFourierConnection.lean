@@ -18,11 +18,6 @@ local notation "F" => RatFunc K
 local notation "P" => LaurentPolynomial F
 local notation "V" => ι → P
 
-local instance : Algebra K P :=
-  ((algebraMap F P).comp (algebraMap K F)).toAlgebra
-
-local instance : IsScalarTower K F P := IsScalarTower.of_algebraMap_eq' rfl
-
 private abbrev parameterDerivation : Derivation K F F := stage14_rationalOrdinaryDerivation
 
 private abbrev laurentParameterDerivation : Derivation K P P :=
@@ -41,7 +36,8 @@ abbrev RationalFourierSpace (A : Matrix ι ι (LaurentPolynomial K)) :=
   GenericFourierSpace (laurentConnectionOperator (rationalFourierMatrix A)) RatFunc.X
 
 private def parameterOperator : Module.End K V :=
-  LinearMap.pi fun i => laurentParameterDerivation.toLinearMap.comp (LinearMap.proj i)
+  LinearMap.pi fun i => (laurentParameterDerivation (K := K)).toLinearMap.comp
+    (LinearMap.proj (R := K) (φ := fun _ : ι => P) i)
 
 private theorem parameterOperator_smul (c : F) (v : V) :
     parameterOperator (c • v) = c • parameterOperator v + parameterDerivation c • v := by
@@ -50,7 +46,7 @@ private theorem parameterOperator_smul (c : F) (v : V) :
   intro n
   change parameterDerivation (c * v i n) =
     c * parameterDerivation (v i n) + parameterDerivation c * v i n
-  rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, mul_comm (v i n)]
+  simpa only [smul_eq_mul, mul_comm] using (parameterDerivation (K := K)).leibniz c (v i n)
 
 private theorem parameterDerivation_X : parameterDerivation (RatFunc.X : F) = 1 := by
   change stage14_rationalOrdinaryDerivation (RatFunc.X : F) = 1
@@ -103,5 +99,33 @@ theorem rationalFourierDifferentiation_smul (A : Matrix ι ι (LaurentPolynomial
     parameterDerivation parameterOperator RatFunc.X parameterDerivation_X
     (fun v => LinearMap.congr_fun (laurentConnection_coordinate_commutation (rationalFourierMatrix A)) v)
     (parameterOperator_commutes A) parameterOperator_smul c v
+
+/-- On original Laurent vectors the Fourier derivative comes from
+multiplication by the original coordinate. The lifted coefficients are constant
+with respect to the new parameter. -/
+theorem rationalFourierDifferentiation_mk_constantCoefficients
+    (A : Matrix ι ι (LaurentPolynomial K)) (v : ι → LaurentPolynomial K) :
+    rationalFourierDifferentiation A
+      (Submodule.Quotient.mk (fun i => mapLaurentPolynomialCoefficients (algebraMap K F) (v i))) =
+    Submodule.Quotient.mk (fun i =>
+      mapLaurentPolynomialCoefficients (algebraMap K F) (laurentCoordinateOperator v i)) := by
+  let e := mapLaurentPolynomialCoefficients (algebraMap K F)
+  let u : V := fun i => e (v i)
+  have hParam : parameterOperator (K := K) u = 0 := by
+    funext i
+    apply Finsupp.ext
+    intro n
+    change parameterDerivation (algebraMap K F (v i n)) = 0
+    exact (parameterDerivation (K := K)).map_algebraMap (v i n)
+  have hCoord : laurentCoordinateOperator u = fun i => e (laurentCoordinateOperator v i) := by
+    have hX : e (T 1 : LaurentPolynomial K) = T (R := F) 1 := by
+      simpa only [map_one, map_one, one_mul] using
+        mapLaurentPolynomialCoefficients_C_mul_T (algebraMap K F) 1 1
+    funext i
+    change T 1 * e (v i) = e (T 1 * v i)
+    rw [map_mul, hX]
+  rw [rationalFourierDifferentiation_mk]
+  change Submodule.Quotient.mk (parameterOperator (K := K) u + laurentCoordinateOperator u) = _
+  rw [hParam, zero_add, hCoord]
 
 end EValuesFactorization

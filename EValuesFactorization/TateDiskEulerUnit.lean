@@ -85,16 +85,19 @@ theorem isUnit_of_euler_eq_mul [CharZero K] {f : TateDisk K r}
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The inverse of a regular-singular reduction converges on every closed disk
-strictly inside the reduction's radius on which its Euler coefficient is analytic. -/
-theorem exists_matrixInverse_of_lt_radius_of_euler [CharZero K]
+/-- A regular-singular reduction is an analytic matrix unit on every closed
+disk strictly inside its radius on which the Euler coefficient is analytic. -/
+theorem exists_unit_analyticEulerReduction_of_lt_radius [CharZero K]
     (G : Matrix ι ι (TateDisk K r)) (Y : Matrix ι ι K⟦X⟧) (M : Matrix ι ι K)
     (hDet : PowerSeries.constantCoeff K Y.det ≠ 0)
     (hRadius : (r : ℝ≥0∞) < matrixPowerSeriesRadius Y)
     (hY : Y.map powerSeriesEuler = (taylor r).mapMatrix G * Y -
       Y * (PowerSeries.C K).mapMatrix M) :
-    ∃ Z : Matrix ι ι K⟦X⟧, Y * Z = 1 ∧ Z * Y = 1 ∧
-      (r : ℝ≥0∞) ≤ matrixPowerSeriesRadius Z := by
+    ∃ A : (Matrix ι ι (TateDisk K r))ˣ,
+      (taylor r).mapMatrix (A : Matrix ι ι (TateDisk K r)) = Y ∧
+      (A : Matrix ι ι (TateDisk K r)).map euler =
+        G * (A : Matrix ι ι (TateDisk K r)) -
+          (A : Matrix ι ι (TateDisk K r)) * (algebraMap K (TateDisk K r)).mapMatrix M := by
   choose entries hEntries using fun i j => exists_taylor_eq_of_lt_powerSeriesRadius (Y i j)
     (hRadius.trans_le (matrixPowerSeriesRadius_le_entry Y i j))
   let A : Matrix ι ι (TateDisk K r) := entries
@@ -118,10 +121,31 @@ theorem exists_matrixInverse_of_lt_radius_of_euler [CharZero K]
     rw [taylor_euler, map_mul, RingHom.map_det, hAY, hg]
     exact hEulerDet
   obtain ⟨u, hu⟩ := (Matrix.isUnit_iff_isUnit_det A).mpr (isUnit_of_euler_eq_mul hDet₀ g hEq)
+  refine ⟨u, hu ▸ hAY, ?_⟩
+  have hδ : (taylor r).mapMatrix (A.map euler) = Y.map powerSeriesEuler := by
+    rw [← hAY]
+    exact Matrix.ext fun i j => taylor_euler (A i j)
+  have hConst : (taylor r).mapMatrix ((algebraMap K (TateDisk K r)).mapMatrix M) =
+        (PowerSeries.C K).mapMatrix M := Matrix.ext fun i j => taylor_algebraMap r (M i j)
+  rw [hu]
+  have hT := hY
+  rw [← hδ, ← hAY, ← hConst, ← map_mul, ← map_mul, ← map_sub] at hT
+  exact Matrix.ext fun i j => taylor_injective r (congrArg (fun Q : Matrix ι ι K⟦X⟧ => Q i j) hT)
+
+/-- The inverse of a regular-singular reduction converges on every closed disk
+strictly inside the reduction's radius on which its Euler coefficient is analytic. -/
+theorem exists_matrixInverse_of_lt_radius_of_euler [CharZero K]
+    (G : Matrix ι ι (TateDisk K r)) (Y : Matrix ι ι K⟦X⟧) (M : Matrix ι ι K)
+    (hDet : PowerSeries.constantCoeff K Y.det ≠ 0)
+    (hRadius : (r : ℝ≥0∞) < matrixPowerSeriesRadius Y)
+    (hY : Y.map powerSeriesEuler = (taylor r).mapMatrix G * Y - Y * (PowerSeries.C K).mapMatrix M) :
+    ∃ Z : Matrix ι ι K⟦X⟧, Y * Z = 1 ∧ Z * Y = 1 ∧
+      (r : ℝ≥0∞) ≤ matrixPowerSeriesRadius Z := by
+  obtain ⟨u, hAY, _⟩ := exists_unit_analyticEulerReduction_of_lt_radius G Y M hDet hRadius hY
   let B : Matrix ι ι (TateDisk K r) := ↑u⁻¹
   let Z := (taylor r).mapMatrix B
-  have hab : A * B = 1 := by rw [← hu]; exact u.mul_inv
-  have hba : B * A = 1 := by rw [← hu]; exact u.inv_mul
+  have hab : (u : Matrix ι ι (TateDisk K r)) * B = 1 := u.mul_inv
+  have hba : B * (u : Matrix ι ι (TateDisk K r)) = 1 := u.inv_mul
   refine ⟨Z, ?_, ?_, ?_⟩
   · rw [← hAY, show Z = (taylor r).mapMatrix B from rfl, ← map_mul, hab, map_one]
   · rw [← hAY, show Z = (taylor r).mapMatrix B from rfl, ← map_mul, hba, map_one]

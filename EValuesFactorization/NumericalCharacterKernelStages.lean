@@ -46,7 +46,7 @@ include hStep hCover hi in
 /-- The kernel of the full numerical phase quotient has an exhaustive tower
 of images of the finite character kernels. The chart uses the actual
 inclusion of the exponential coefficient algebra. -/
-theorem exists_numericalCharacterKernelStages
+theorem exists_numericalCharacterKernelStages_with_phase_maps
     (coverV : ∀ a : k₀, ∃ n, a ∈ V n)
     (jB : B →ₐ[k₀] A) (hjB : ev.comp jB = exponentialAlgebra.val) :
     letI : Algebra B A := jB.toRingHom.toAlgebra
@@ -58,7 +58,8 @@ theorem exists_numericalCharacterKernelStages
         ∃ e : Cₙ n ≃ₐ[k₀] S n, ∀ x : H n,
           (e (Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal (b n)) x) : C) =
             Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal f) (j n x)) ∧
-      Nonempty ((B ⊗[k₀] C) ≃ₐ[B] A) := by
+      Nonempty ((B ⊗[k₀] C) ≃ₐ[B] A) ∧
+      (∀ n, f.comp (M (V n).subtype) = (j n).comp (b n)) := by
   letI : Algebra B A := jB.toRingHom.toAlgebra
   obtain ⟨f, r, hrf, hRange, hStage⟩ :=
     exists_numericalCharacterHopfSection_with_stages ev hev i hi j hj hStep hCover classify coverV
@@ -86,7 +87,7 @@ theorem exists_numericalCharacterKernelStages
     hopfKernelTransition_injective_of_stageTensorMultiplication (d n) (b n) f (j n) (h n)
       r₀ hrf₀ (hMul n)
   let S (n : ℕ) := (κ n).range
-  refine ⟨f, S, hDomain, ?_, ?_, ?_, ⟨E⟩⟩
+  refine ⟨f, S, hDomain, ?_, ?_, ?_, ⟨E⟩, hStage⟩
   · intro n m hnm z
     rintro ⟨x, rfl⟩
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mkₐ_surjective k₀ (hopfKernelIdeal (b n)) x
@@ -130,6 +131,26 @@ theorem exists_numericalCharacterKernelStages
     apply nonempty_characterBaseChangedStageEquiv_of_multiplication (b n) s i₀ jB hs
     exact stageTensorMultiplication_injective_of_coeffEquiv d₀ b₀ f₀ i₀ hAlg
       (s.comp b₀) jB e.symm hd hc hs (hMul n)
+
+include hStep hCover hi in
+/-- The finite character kernels give an exhaustive system of embedded stages
+of the right tensor factor over the original exponential coefficient algebra. -/
+theorem exists_numericalCharacterKernelStages
+    (coverV : ∀ a : k₀, ∃ n, a ∈ V n)
+    (jB : B →ₐ[k₀] A) (hjB : ev.comp jB = exponentialAlgebra.val) :
+    letI : Algebra B A := jB.toRingHom.toAlgebra
+    ∃ (f : K k₀ →ₐc[k₀] A) (S : ℕ → Subalgebra k₀ (A ⧸ hopfKernelIdeal f)),
+      let C := A ⧸ hopfKernelIdeal f
+      IsDomain C ∧ Monotone S ∧ (∀ c : C, ∃ n, c ∈ S n) ∧
+      (∀ n, Algebra.FiniteType k₀ (S n) ∧
+        Nonempty ((B ⊗[k₀] Cₙ n) ≃ₐ[B] Algebra.adjoin B (Set.range (j n))) ∧
+        ∃ e : Cₙ n ≃ₐ[k₀] S n, ∀ x : H n,
+          (e (Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal (b n)) x) : C) =
+            Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal f) (j n x)) ∧
+      Nonempty ((B ⊗[k₀] C) ≃ₐ[B] A) := by
+  obtain ⟨f, S, hC, hMono, hAll, hStages, hEquiv, _⟩ :=
+    exists_numericalCharacterKernelStages_with_phase_maps ev hev i hi j hj hStep hCover classify coverV jB hjB
+  exact ⟨f, S, hC, hMono, hAll, hStages, hEquiv⟩
 
 end
 

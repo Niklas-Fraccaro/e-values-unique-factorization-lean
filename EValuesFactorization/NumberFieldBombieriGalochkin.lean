@@ -106,17 +106,19 @@ def numberFieldDworkRobbaCoefficientBound (T : K[X]) (U : Matrix (Fin r) (Fin r)
       (finitePlaceRationalPrime v : ℝ) ^ ((r - 1) * Nat.log (finitePlaceRationalPrime v) m) /
         numberFieldConnectionGenericRadius T U v ^ m
 
-/-- A Dwork--Robba coefficient bound at the good finite places gives a
-common integer denominator for the actual divided connection polynomials.
-The resulting sequence has strict or broad growth under the respective
-defect budget. Integrality of the clearing at good places is automatic. -/
-theorem numberFieldGalochkinDenominator_of_dworkRobba
+/-- A fixed polynomial coefficient allowance at the good places suffices
+for strict and broad common denominators of the divided connection matrices. -/
+theorem numberFieldGalochkinDenominator_of_dworkRobba_exponent (κ : ℕ)
     (T : K[X]) (hT : T ≠ 0) (U : Matrix (Fin r) (Fin r) K[X])
     (exceptional : Finset (FinitePlace K))
     (hEstimate : ∀ v ∉ exceptional, r < finitePlaceRationalPrime v →
       gaussNNNorm 1 (finitePlacePolynomial v T) = 1 →
       (∀ i j, gaussNNNorm 1 (finitePlacePolynomialMatrix v U i j) ≤ 1) →
-      numberFieldDworkRobbaCoefficientBound T U v) :
+      ∀ (m : ℕ) (i j : Fin r),
+        ‖PowerSeries.coeff _ m (gaussPointFundamentalMatrix (zero_lt_one : (0 : ℝ≥0) < 1)
+          (finitePlacePolynomial v T) (finitePlacePolynomialMatrix v U) i j)‖ ≤
+          (finitePlaceRationalPrime v : ℝ) ^ (κ * Nat.log (finitePlaceRationalPrime v) m) /
+            numberFieldConnectionGenericRadius T U v ^ m) :
     let budget (n : ℕ) := ∑ v ∈ finitePlacesUpTo (numberFieldPrimeFiber K) n,
       numberFieldConnectionDefect T U v
     ∃ d : ℕ → ℕ, (∀ n, 0 < d n) ∧
@@ -152,13 +154,13 @@ theorem numberFieldGalochkinDenominator_of_dworkRobba
     roundedPlaceDenominator_pos fiber prime bad cost (fun v _ => hPrime v) n
   have hLocal (n : ℕ) (v : FinitePlace K) (hv : v ∉ bad) :
       cost n v ≤ (n : ℝ) * numberFieldConnectionDefect T U v +
-        ((r - 1 : ℕ) : ℝ) * (1 * dworkRobbaPrimeLogCorrection (prime v) n) := by
+        (κ : ℝ) * (1 * dworkRobbaPrimeLogCorrection (prime v) n) := by
     obtain ⟨he, hr, hTv, hUv⟩ := hGood v hv
     have hTn : finitePlacePolynomial v T ≠ 0 := Polynomial.map_ne_zero hT
     have hRadius := gaussPointMatrixCappedRadius_toReal_pos_padic (prime v)
       (finitePlacePolynomial v T) hTn (finitePlacePolynomialMatrix v U) 0
-    simpa only [one_mul] using dividedConnectionPrefixLogCost_le_of_genericDworkRobba
-      (finitePlacePolynomial v T) hTn hTv.le (finitePlacePolynomialMatrix v U) (hPrime v)
+    simpa only [one_mul] using dividedConnectionPrefixLogCost_le_of_genericDworkRobba_exponent
+      (finitePlacePolynomial v T) hTn hTv.le (finitePlacePolynomialMatrix v U) (hPrime v) κ
       hRadius (hEstimate v he hr hTv hUv) n
   have hFixed (v : FinitePlace K) : ∃ B : ℝ, ∀ n, cost n v ≤ (n : ℝ) * B := by
     obtain ⟨B, _, hB⟩ := dividedConnectionPrefixLogCost_linear_padic (prime v)
@@ -170,7 +172,7 @@ theorem numberFieldGalochkinDenominator_of_dworkRobba
       ((fiber p).card : ℝ) ≤ (Module.finrank ℚ K : ℝ))
   have hGrowth := roundedPlaceDenominator_growth_of_dworkRobba fiber prime bad cost hFiber
     (fun v _ => hPrime v) (fun _ => 1) (Module.finrank ℚ K : ℝ) (Nat.cast_nonneg _) hWeight
-    ((r - 1 : ℕ) : ℝ) (Nat.cast_nonneg _) badRate (numberFieldConnectionDefect T U) hCost
+    (κ : ℝ) (Nat.cast_nonneg _) badRate (numberFieldConnectionDefect T U) hCost
     (fun v => radiusDefect_nonneg 1 _) (fun _ => zero_le_one) hLocal (fun n v _ => hBadRate v n)
   have hVanish (n : ℕ) (v : FinitePlace K) (hv : v ∉ finitePlacesUpTo fiber n ∪ bad) : cost n v = 0 := by
     have hgt : n < prime v := lt_prime_of_not_mem_numberField_cutoff v
@@ -190,5 +192,25 @@ theorem numberFieldGalochkinDenominator_of_dworkRobba
       (finitePlacePolynomialMatrix v U) (hPos n) hm i j k hCover
   · have hLog := hGrowth.2 h
     exact ⟨hLog, fun ε hε => denominator_le_factorial_rpow_of_littleO d hPos hLog hε⟩
+
+/-- The strict and broad denominator transfer from the classical
+rank-minus-one coefficient bound. -/
+theorem numberFieldGalochkinDenominator_of_dworkRobba
+    (T : K[X]) (hT : T ≠ 0) (U : Matrix (Fin r) (Fin r) K[X])
+    (exceptional : Finset (FinitePlace K))
+    (hEstimate : ∀ v ∉ exceptional, r < finitePlaceRationalPrime v →
+      gaussNNNorm 1 (finitePlacePolynomial v T) = 1 →
+      (∀ i j, gaussNNNorm 1 (finitePlacePolynomialMatrix v U i j) ≤ 1) →
+      numberFieldDworkRobbaCoefficientBound T U v) :
+    let budget (n : ℕ) := ∑ v ∈ finitePlacesUpTo (numberFieldPrimeFiber K) n,
+      numberFieldConnectionDefect T U v
+    ∃ d : ℕ → ℕ, (∀ n, 0 < d n) ∧
+      (∀ n m, m ≤ n → ∀ i j k, IsIntegral ℤ
+        ((d n : K) * (dividedPolynomialConnectionSequence T U m i j).coeff k)) ∧
+      ((∃ B, ∀ n, budget n ≤ B) → ∃ B : ℝ, 1 ≤ B ∧ ∀ n, (d n : ℝ) ≤ B ^ n) ∧
+      ((budget =o[atTop] fun n => Real.log (n : ℝ)) →
+        ((fun n => Real.log (d n : ℝ)) =o[atTop] fun n => (n : ℝ) * Real.log (n : ℝ)) ∧
+        ∀ ε : ℝ, 0 < ε → ∃ B : ℝ, 1 ≤ B ∧ ∀ n, (d n : ℝ) ≤ B * (n.factorial : ℝ) ^ ε) :=
+  numberFieldGalochkinDenominator_of_dworkRobba_exponent (r - 1) T hT U exceptional hEstimate
 
 end EValuesFactorization

@@ -49,15 +49,16 @@ theorem exists_reductiveMatrixData [IsDomain H] [Algebra.FiniteType k H] :
   let C := blockDiagonalAlgebra (k := k) b V.val
   let hC := blockDiagonalAlgebra_isHopf b V.val hΔV hUpper
   letI : HopfAlgebra k C := hC.hopfAlgebra
-  let T := blockDiagonalKernelUnitriangularPresentation b V hΔV hεV hUpper hmono hGenV
   let q := hC.bialgHom
+  let K := H ⧸ hopfKernelIdeal q
+  letI : HopfAlgebra k K := (hopfKernelIdeal_isHopf q).quotientHopf
+  let T : UnitriangularHopfPresentation k K n :=
+    blockDiagonalKernelUnitriangularPresentation b V hΔV hεV hUpper hmono hGenV
   let S : UnitriangularKernelQuotient k H :=
     ⟨C, hC, blockDiagonalAlgebra_finiteType b V.val, ⟨n, ⟨T⟩⟩⟩
   let R : FiniteHopfMatrix k H (Fin n) := ⟨V, hΔV, hεV⟩
   let Z : FiniteHopfMatrix k C (blockDiagonalGeneratingIndex b) :=
     ⟨blockDiagonalQuotientGeneratingUnit b V.val hΔV hUpper hεV, hΔQ, hεQ⟩
-  let K := H ⧸ hopfKernelIdeal q
-  letI : HopfAlgebra k K := (hopfKernelIdeal_isHopf q).quotientHopf
   let π := (hopfKernelIdeal_isHopf q).quotientBialgHom
   refine ⟨S, ⟨_, hK, hComp⟩, ⟨_, inferInstance, inferInstance, Z, hGenQ, hCenter⟩, n, R, hGenV, ?_⟩
   intro D hD
@@ -65,7 +66,11 @@ theorem exists_reductiveMatrixData [IsDomain H] [Algebra.FiniteType k H] :
   obtain ⟨d, hd⟩ := (hopfInvariantDerivationsMap_exact_kernel q D).mp hD
   change IsNilpotent (hopfLieMatrix R.matrix.val D)
   rw [← hd, ← FiniteHopfMatrix.map_tangent R π]
-  exact T.tangentMatrix_nilpotent d
+  have hMatrix : (R.map π).matrix.val = T.matrix.val := by
+    ext i j
+    rfl
+  rw [hMatrix]
+  exact UnitriangularHopfPresentation.tangentMatrix_nilpotent (H := K) T d
 
 set_option maxHeartbeats 2400000 in
 /-- The common image of the new diagonal-block quotient and the old quotient
@@ -135,10 +140,12 @@ theorem exists_dominant_successor [IsDomain A] [Algebra.FiniteType k A] [Algebra
     change Module.End.IsSemisimple (Matrix.toLinAlgEquiv' (hopfLieMatrix (pairCoordinateMatrix a b P₁ P₂).matrix.val x))
     rw [hd]
     exact matrixDiagonal_isSemisimple d
-  refine ⟨S, ⟨J, hJK, hJC⟩, ⟨ι ⊕ κ, inferInstance, inferInstance, M, hM, hMZ⟩,
-    ⟨n₁, V₁, hV₁, hNewNil⟩, t, ht.symm, htInjective, ?_⟩
-  exact hopfKernelMap_injective_of_reductive_quotient Q.projection c i t ht.symm hi Subtype.val_injective
-    J hJC M hM hSemisimple V₂ hV₂ hN₂ U₀ U₂
+  refine ⟨S, ?_, ?_⟩
+  · exact ⟨⟨J, hJK, hJC⟩, ⟨ι ⊕ κ, inferInstance, inferInstance, M, hM, hMZ⟩,
+      ⟨n₁, V₁, hV₁, hNewNil⟩⟩
+  · refine ⟨t, ht.symm, htInjective, ?_⟩
+    exact hopfKernelMap_injective_of_reductive_quotient Q.projection c i t ht.symm hi Subtype.val_injective
+      J hJC M hM hSemisimple V₂ hV₂ hN₂ U₀ U₂
 
 set_option maxHeartbeats 900000 in
 /-- An injective countable tower of finite-type Hopf domains has actual

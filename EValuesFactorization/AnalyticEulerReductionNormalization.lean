@@ -67,8 +67,10 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
 
 set_option maxHeartbeats 2400000 in
 /-- An analytic unit transport preserves the centered radius and the
-characteristic polynomial of the normalized ordinary residue. -/
-theorem exists_normalized_reduction_of_analytic_gauge
+characteristic polynomial of the normalized ordinary residue. The normalized
+reduction reconstructs the original by the gauge and the inverse of its
+constant coefficient. -/
+theorem exists_normalized_reduction_with_reconstruction_of_analytic_gauge
     (A F : Matrix (Fin d) (Fin d) (TateDisk K r))
     (U : (Matrix (Fin d) (Fin d) (TateDisk K r))ˣ)
     (Y : Matrix (Fin d) (Fin d) K⟦X⟧) (M : Matrix (Fin d) (Fin d) K)
@@ -77,7 +79,10 @@ theorem exists_normalized_reduction_of_analytic_gauge
         A * (U : Matrix (Fin d) (Fin d) (TateDisk K r)))
     (hY₀ : (PowerSeries.constantCoeff K).mapMatrix Y = 1)
     (hY : Y.map powerSeriesEuler = (taylor r).mapMatrix A * Y - Y * (PowerSeries.C K).mapMatrix M) :
+    let P := Units.map (evalAtZero (K := K) r).mapMatrix.toMonoidHom U
     ∃ (W : Matrix (Fin d) (Fin d) K⟦X⟧) (N : Matrix (Fin d) (Fin d) K),
+      Y = (taylor r).mapMatrix (U : Matrix (Fin d) (Fin d) (TateDisk K r)) * W *
+        (PowerSeries.C K).mapMatrix (↑P⁻¹ : Matrix (Fin d) (Fin d) K) ∧
       (PowerSeries.constantCoeff K).mapMatrix W = 1 ∧
       W.map powerSeriesEuler = (taylor r).mapMatrix F * W - W * (PowerSeries.C K).mapMatrix N ∧
       N.charpoly = M.charpoly ∧
@@ -146,12 +151,41 @@ theorem exists_normalized_reduction_of_analytic_gauge
   have hW₀ : c W = 1 := by
     change c (T V * Y * S) = 1
     rw [map_mul, map_mul, hV₀, hS₀, hY₀, mul_one, P.inv_mul]
-  refine ⟨W, N, hW₀, hW, matrix_charpoly_inv_conj P M, ?_⟩
-  exact truncate_matrixPowerSeriesRadius_eq_of_gauge (r : ℝ≥0∞) Q R Y
-    (le_matrixPowerSeriesRadius_taylorMapMatrix V)
-    (le_matrixPowerSeriesRadius_taylorMapMatrix (U : Matrix (Fin d) (Fin d) (TateDisk K r)))
-    (by change _ ≤ matrixPowerSeriesRadius (C ↑P); rw [matrixPowerSeriesRadius_const]; exact le_top)
-    (by change _ ≤ matrixPowerSeriesRadius (C ↑P⁻¹); rw [matrixPowerSeriesRadius_const]; exact le_top)
+  refine ⟨W, N, ?_, hW₀, hW, matrix_charpoly_inv_conj P M, ?_⟩
+  · have hTU : T (U : Matrix (Fin d) (Fin d) (TateDisk K r)) * T V = 1 := by
+      rw [← map_mul]
+      change T ((U : Matrix (Fin d) (Fin d) (TateDisk K r)) * (↑U⁻¹ : Matrix (Fin d) (Fin d) (TateDisk K r))) = _
+      rw [U.mul_inv, map_one]
+    have hSC : S * C (↑P⁻¹ : Matrix (Fin d) (Fin d) K) = 1 := by
+      change C (P : Matrix (Fin d) (Fin d) K) * C (↑P⁻¹ : Matrix (Fin d) (Fin d) K) = _
+      rw [← map_mul, P.mul_inv, map_one]
+    change Y = T (U : Matrix (Fin d) (Fin d) (TateDisk K r)) * (T V * Y * S) * C ↑P⁻¹
+    rw [← mul_assoc, ← mul_assoc, hTU, one_mul, mul_assoc, hSC, mul_one]
+  · exact truncate_matrixPowerSeriesRadius_eq_of_gauge (r : ℝ≥0∞) Q R Y
+      (le_matrixPowerSeriesRadius_taylorMapMatrix V)
+      (le_matrixPowerSeriesRadius_taylorMapMatrix (U : Matrix (Fin d) (Fin d) (TateDisk K r)))
+      (by change _ ≤ matrixPowerSeriesRadius (C ↑P); rw [matrixPowerSeriesRadius_const]; exact le_top)
+      (by change _ ≤ matrixPowerSeriesRadius (C ↑P⁻¹); rw [matrixPowerSeriesRadius_const]; exact le_top)
+
+/-- An analytic unit transport preserves the centered radius and the
+characteristic polynomial of the normalized ordinary residue. -/
+theorem exists_normalized_reduction_of_analytic_gauge
+    (A F : Matrix (Fin d) (Fin d) (TateDisk K r))
+    (U : (Matrix (Fin d) (Fin d) (TateDisk K r))ˣ)
+    (Y : Matrix (Fin d) (Fin d) K⟦X⟧) (M : Matrix (Fin d) (Fin d) K)
+    (hU : (U : Matrix (Fin d) (Fin d) (TateDisk K r)).map euler +
+      (U : Matrix (Fin d) (Fin d) (TateDisk K r)) * F =
+        A * (U : Matrix (Fin d) (Fin d) (TateDisk K r)))
+    (hY₀ : (PowerSeries.constantCoeff K).mapMatrix Y = 1)
+    (hY : Y.map powerSeriesEuler = (taylor r).mapMatrix A * Y - Y * (PowerSeries.C K).mapMatrix M) :
+    ∃ (W : Matrix (Fin d) (Fin d) K⟦X⟧) (N : Matrix (Fin d) (Fin d) K),
+      (PowerSeries.constantCoeff K).mapMatrix W = 1 ∧
+      W.map powerSeriesEuler = (taylor r).mapMatrix F * W - W * (PowerSeries.C K).mapMatrix N ∧
+      N.charpoly = M.charpoly ∧
+      min (r : ℝ≥0∞) (matrixPowerSeriesRadius W) = min (r : ℝ≥0∞) (matrixPowerSeriesRadius Y) := by
+  obtain ⟨W, N, _, hW₀, hW, hN, hR⟩ :=
+    exists_normalized_reduction_with_reconstruction_of_analytic_gauge A F U Y M hU hY₀ hY
+  exact ⟨W, N, hW₀, hW, hN, hR⟩
 
 end TateDisk
 end EValuesFactorization

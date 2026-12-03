@@ -113,7 +113,8 @@ section Coefficients
 
 variable {R S : Type*} [CommRing R] [CommRing S] (G : Type*) [AddCommGroup G]
 
-private def addMonoidAlgebraCoeffHom (f : R →+* S) :
+/-- Apply a ring homomorphism to the coefficients of a group algebra. -/
+def addMonoidAlgebraCoeffHom (f : R →+* S) :
     AddMonoidAlgebra R G →+* AddMonoidAlgebra S G :=
   letI : Algebra R S := f.toAlgebra
   (AddMonoidAlgebra.lift R G (AddMonoidAlgebra S G) (AddMonoidAlgebra.of S G)).toRingHom
@@ -127,6 +128,15 @@ private theorem addMonoidAlgebraCoeffHom_monomial (f : R →+* S) (g : G) :
     addMonoidAlgebraCoeffHom G f (AddMonoidAlgebra.single g 1) = AddMonoidAlgebra.single g 1 := by
   letI : Algebra R S := f.toAlgebra
   exact AddMonoidAlgebra.lift_of (k := R) (AddMonoidAlgebra.of S G) (Multiplicative.ofAdd g)
+
+@[simp] theorem addMonoidAlgebraCoeffHom_single (f : R →+* S) (g : G) (r : R) :
+    addMonoidAlgebraCoeffHom G f (AddMonoidAlgebra.single g r) =
+      AddMonoidAlgebra.single g (f r) := by
+  have hr : (AddMonoidAlgebra.single (0 : G) r) * AddMonoidAlgebra.single g 1 =
+      AddMonoidAlgebra.single g r := by
+    rw [AddMonoidAlgebra.single_mul_single, zero_add, mul_one]
+  rw [← hr, map_mul, addMonoidAlgebraCoeffHom_zero, addMonoidAlgebraCoeffHom_monomial,
+    AddMonoidAlgebra.single_mul_single, zero_add, mul_one]
 
 /-- A coefficient-ring isomorphism induces a group-algebra isomorphism. -/
 def addMonoidAlgebraCoeffEquiv (e : R ≃+* S) :
