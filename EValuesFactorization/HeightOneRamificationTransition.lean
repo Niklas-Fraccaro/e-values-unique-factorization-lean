@@ -15,6 +15,23 @@ def heightOneRamificationPrimes (R S : Type*) [CommRing R] [CommRing S] [Algebra
     Set (PrimeSpectrum S) :=
   { Q | Q.asIdeal.height = 1 ∧ ¬ Algebra.IsUnramifiedAt R Q.asIdeal }
 
+/-- The upper coordinate ring of a tensor transition is flat over the lower
+coordinate ring when the transition of base rings is flat. -/
+theorem flat_of_tensor_transition
+    {R B D S : Type*} [CommRing R] [CommRing B] [CommRing D] [CommRing S]
+    [Algebra R B] [Algebra R D] [Algebra R S] [Algebra B S]
+    [IsScalarTower R B S] [Module.Flat R B]
+    (e : B ⊗[R] D ≃ₐ[B] S) :
+    letI : Algebra D S := ((e.toAlgHom.restrictScalars R).comp
+      Algebra.TensorProduct.includeRight).toRingHom.toAlgebra
+    Module.Flat D S := by
+  let f : D →ₐ[R] S := (e.toAlgHom.restrictScalars R).comp Algebra.TensorProduct.includeRight
+  letI : Algebra D S := f.toRingHom.toAlgebra
+  let c := (Algebra.TensorProduct.comm R D B).trans (e.restrictScalars R)
+  let eD : D ⊗[R] B ≃ₐ[D] S :=
+    AlgEquiv.ofRingEquiv (f := c.toRingEquiv) (by intro d; rfl)
+  exact Module.Flat.of_linearEquiv eD.symm.toLinearEquiv
+
 /-- In a flat tensor transition, a height-one ramification prime contracts
 to a height-one ramification prime if the lower generic point is unramified. -/
 theorem comap_mem_heightOneRamificationPrimes_of_flat_tensor
@@ -31,10 +48,7 @@ theorem comap_mem_heightOneRamificationPrimes_of_flat_tensor
   have hRamified : ¬ Algebra.IsUnramifiedAt R p.asIdeal := fun h =>
     hQ.2 (isUnramifiedAt_of_tensor_transition e p.asIdeal Q.asIdeal rfl h)
   letI : Algebra D S := f.toRingHom.toAlgebra
-  let c := (Algebra.TensorProduct.comm R D B).trans (e.restrictScalars R)
-  let eD : D ⊗[R] B ≃ₐ[D] S :=
-    AlgEquiv.ofRingEquiv (f := c.toRingEquiv) (by intro d; rfl)
-  letI : Module.Flat D S := Module.Flat.of_linearEquiv eD.symm.toLinearEquiv
+  letI : Module.Flat D S := flat_of_tensor_transition e
   have hUpper : p.asIdeal.height ≤ 1 :=
     (height_under_le_of_hasGoingDown (R := D) Q.asIdeal).trans hQ.1.le
   have hp0 : p ≠ ⊥ := by

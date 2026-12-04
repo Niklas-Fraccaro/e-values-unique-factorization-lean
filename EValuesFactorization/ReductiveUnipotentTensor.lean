@@ -18,14 +18,12 @@ universe u
 variable {k C : Type u} [Field k] [CharZero k] [IsAlgClosed k]
   [CommRing C] [Algebra k C] {H : ℕ → Type u}
   [∀ n, CommRing (H n)] [∀ n, HopfAlgebra k (H n)]
-  [∀ n, IsDomain (H n)] [∀ n, Algebra.FiniteType k (H n)]
 
 set_option synthInstance.maxHeartbeats 130000 in
 set_option maxHeartbeats 3100000 in
 /-- Compatible product charts assemble the given unitriangular factors into
 a polynomial algebra. The marked variables generate the chosen stage if its
 reductive factor consists of scalars. -/
-omit [∀ n, IsDomain (H n)] [∀ n, Algebra.FiniteType k (H n)] in
 theorem exists_polynomialTensor_of_compatibleProductTower
     (D K : ℕ → Type u) [∀ n, CommRing (D n)] [∀ n, Algebra k (D n)]
     [∀ n, Nontrivial (D n)] [∀ n, CommRing (K n)] [∀ n, HopfAlgebra k (K n)]
@@ -147,6 +145,8 @@ theorem exists_polynomialTensor_of_compatibleProductTower
   · intro hScalar
     exact (P n₀).range_eq_adjoin_markedLogarithmCoordinates_of_scalar (B n₀) (e n₀)
       (v n₀) _ hNamed hScalar
+
+variable [∀ n, IsDomain (H n)] [∀ n, Algebra.FiniteType k (H n)]
 
 set_option synthInstance.maxHeartbeats 130000 in
 set_option maxHeartbeats 3100000 in

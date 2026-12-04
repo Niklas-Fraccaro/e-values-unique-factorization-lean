@@ -42,7 +42,9 @@ theorem simpleFactorMatrix_tangent (M : DerivedAdjointMatrixImage k H ι)
 variable [IsSemisimple k (derivedSeries k (hopfInvariantDerivations k H) 1)]
 
 set_option maxHeartbeats 850000 in
-private theorem simpleFactorLieMap_eq_zero_of_bracket
+/-- A tangent commuting with a simple ideal vanishes on the
+coordinate algebra of that factor. -/
+theorem simpleFactorLieMap_eq_zero_of_bracket
     (M : DerivedAdjointMatrixImage k H ι) (I : LieIdeal k 𝔰) (hI : IsAtom I)
     (b : Basis η k I) (x : 𝔤) (hx : ∀ y : I, ⁅x, y.val.val⁆ = 0) :
     letI := (M.simpleFactorBase_isHopf I hI b).hopfAlgebra

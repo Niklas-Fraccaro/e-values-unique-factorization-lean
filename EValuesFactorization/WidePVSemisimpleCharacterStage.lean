@@ -1,5 +1,6 @@
 import EValuesFactorization.MarkedSemisimpleStageData
-import EValuesFactorization.WidePVUniversalCharacterStage
+import EValuesFactorization.UniversalCharacterStageData
+import EValuesFactorization.WidePVUniversalAdjointCover
 
 /-! Package the actual arithmetic witnesses for the compatible
 semisimple character-fiber construction. -/
@@ -8,18 +9,22 @@ namespace EValuesFactorization
 
 noncomputable section
 
-open Function WideE StrictEUnit WideEIntegralClosed
-open scoped WideE
+open Function LieAlgebra WideE StrictEUnit WideEIntegralClosed
+open scoped WideE TensorProduct
 
 local notation "k₀" => WideE.AlgebraicComplex
 
 attribute [local instance] StrictEUnit.formalAmbientBaseAlgebra StrictEUnit.formalAmbientBaseTower
-attribute [local instance 4000] widePVGroupCoordinateRing
+attribute [local instance 4000] widePVGroupCoordinateRing Algebra.toModule
+attribute [local instance 3000] originalPVConstantsAlgebra
 
 local instance widePVSemisimpleStageGroundClosed : IsAlgClosed k₀ :=
   stage17_algebraicTaylorField_isAlgClosed
+local instance widePVSemisimpleStageExponentialAlgebra : Algebra k₀ exponentialAlgebra :=
+  exponentialAlgebra.algebra
 
 set_option synthInstance.maxHeartbeats 130000
+set_option maxHeartbeats 1700000
 set_option maxRecDepth 4096
 
 variable {d : ℕ → ℕ} (F : ∀ n, BroadArithmeticFrame (Fin (d n)))
@@ -30,6 +35,10 @@ local notation "Hₙ" => (fun n => widePVGroup (P n))
 
 local instance widePVSemisimpleStageHopf (n : ℕ) : HopfAlgebra k₀ (Hₙ n) :=
   widePVGroupHopf (P n)
+local instance widePVSemisimpleStageDomain (n : ℕ) : IsDomain (Hₙ n) :=
+  widePVGroup_isDomain (P n)
+local instance widePVSemisimpleStageFiniteType (n : ℕ) : Algebra.FiniteType k₀ (Hₙ n) :=
+  widePVGroup_finiteType (P n)
 
 variable (ev : ∀ n, Hₙ n →ₐ[k₀] ℂ) (hev : ∀ n, Injective (ev n))
   (cl : ∀ n (u : (Hₙ n)ˣ), IsAlgebraicScalarExp (ev n (u : Hₙ n)))
@@ -45,10 +54,21 @@ theorem nonempty_widePVSemisimpleCharacterStage {hV : Monotone Vₙ} {n : ℕ}
     Nonempty (MarkedSemisimpleStageData b
       (fun a z hle t => IsWidePVNumericalTransition (P a) (P z) (hV hle) t) n) := by
   letI : IsDomain (Hₙ n ⧸ hopfKernelIdeal (b n)) := hDomain
+  obtain ⟨Q, hQ, hDetect, D, ringD, hopfD, domD, ftD, hUnits, i, hi, hKer, hLiteral, hCover⟩ :=
+    HasFactorialAdjointCoverRealization.exists_universalCover F P h
+  letI : CommRing D := ringD
+  letI : HopfAlgebra k₀ D := hopfD
+  letI : IsDomain D := domD
+  letI : Algebra.FiniteType k₀ D := ftD
+  letI : HopfAlgebra k₀ Q.base := Q.isHopf.hopfAlgebra
+  let marked (m : ℕ) (hm : n ≤ m) (t : Hₙ n →ₐc[k₀] Hₙ m) : Prop :=
+    IsWidePVNumericalTransition (P n) (P m) (hV hm) t
+  have hPacket := universalCharacterStage_of_markedAdjointCover (L := FractionRing exponentialAlgebra)
+    (fun n => ↥(Hₙ n)) (b n) (numericalCharacterGroupBialgHom_contains_characters (ev n) (hev n) (cl n))
+    marked Q hQ hDetect hUnits i hi hKer hLiteral hCover
   obtain ⟨Q, hQ, _, D, ringD, hopfD, domD, ftD, _, i, hi, _, hLiteral, hKilling,
     c, hc, hDomS, hFtS, hInjA, hFiniteA, g, hg, hSquare, _, hU,
-    B, ringB, hopfB, domB, ftB, _, _, j, hUniversal, m, hm, t, v, hRealizes, hMarked⟩ :=
-    HasFactorialAdjointCoverRealization.exists_universalCharacterStage F P h (ev n) (hev n) (cl n)
+    B, ringB, hopfB, domB, ftB, _, _, j, hUniversal, m, hm, t, v, hRealizes, hMarked⟩ := hPacket
   exact ⟨{
     reductive := Q
     reductiveData := hQ

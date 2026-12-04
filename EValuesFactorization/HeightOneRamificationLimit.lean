@@ -40,6 +40,7 @@ variable [IsDomain R] [IsDomain S] [Algebra R S]
     (algebraMap (A i) (D i) x : S) = algebraMap R S (x : R))
   [∀ i, Algebra.IsIntegral (A i) (D i)] [∀ i, Algebra.HasGoingDown (A i) (D i)]
 
+include hA coverA coverD hScalars in
 /-- A compatible family of stage ramification primes determines a
 height-one pair in the two unions with the prescribed stage contractions. -/
 theorem exists_heightOne_pair_of_ramification_section
@@ -67,7 +68,7 @@ theorem exists_heightOne_pair_of_ramification_section
       Ideal.ext fun x => by
         change algebraMap R S (x : R) ∈ Q.asIdeal ↔
           (algebraMap (A i) (D i) x : S) ∈ Q.asIdeal
-        rw [hScalars]
+        rw [hScalars i x]
     rw [hQ i] at heq
     exact heq
   have hPHeight (i : ℕ) : (P.asIdeal.comap (A i).subtype).height = 1 := by
@@ -90,6 +91,7 @@ theorem exists_heightOne_pair_of_ramification_section
 
 variable [∀ i, IsNoetherianRing (D i)] [∀ i, Algebra.EssFiniteType (A i) (D i)]
 
+include hD hContract hA coverA coverD hScalars in
 /-- If the unions have no height-one pair whose stage contractions are
 all ramified, then one stage already has no height-one ramification primes.
 Only generic unramifiedness of each stage is required for finiteness of the
@@ -108,8 +110,7 @@ theorem exists_stage_without_heightOne_ramification_of_no_limit_pair
     exact hNone (exists_heightOne_pair_of_ramification_section A D hD hContract hA
       coverA coverD hScalars ⟨s, hs⟩)
   obtain ⟨i, hi⟩ := exists_empty_stage_of_no_compatible_pair F hNoSections
-  refine ⟨i.unop, Set.eq_empty_iff_forall_notMem.mpr fun Q hQ => ?_⟩
-  exact hi.false ⟨Q, hQ⟩
+  refine ⟨i, Set.eq_empty_iff_forall_not_mem.mpr fun Q hQ => hi.false ⟨Q, hQ⟩⟩
 
 end Tower
 

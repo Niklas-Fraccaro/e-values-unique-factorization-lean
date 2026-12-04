@@ -16,6 +16,7 @@ universe u
 variable {k C : Type u} [Field k] [CharZero k] [IsAlgClosed k]
   [CommRing C] [HopfAlgebra k C] [IsDomain C]
   {H T : ℕ → Type u} [∀ n, CommRing (H n)] [∀ n, HopfAlgebra k (H n)]
+  [∀ n, Algebra.FiniteType k (H n)]
   [∀ n, CommRing (T n)] [∀ n, HopfAlgebra k (T n)]
   {b : ∀ n, T n →ₐc[k] H n} {Marked : ∀ n m, n ≤ m → (H n →ₐc[k] H m) → Prop}
 
@@ -52,6 +53,12 @@ theorem exists_polynomialTensor_of_markedSemisimpleStages
   let U := fun n => K n ⧸ hopfKernelIdeal (g n)
   letI : ∀ n, HopfAlgebra k (U n) := fun n => (hopfKernelIdeal_isHopf (g n)).quotientHopf
   intro e i a he hAll hComp hKernel
+  letI (n : ℕ) : IsDomain (K n) :=
+    Function.Injective.isDomain (e n : K n →ₐ[k] C) (he n)
+  letI (n : ℕ) : Algebra.FiniteType k (K n) :=
+    Algebra.FiniteType.of_surjective (inferInstance : Algebra.FiniteType k (H n))
+      (Ideal.Quotient.mkₐ k (hopfKernelIdeal (b n)))
+      (Ideal.Quotient.mkₐ_surjective k (hopfKernelIdeal (b n)))
   choose hs hInj using hKernel
   have hUnitriangular (n : ℕ) : ∃ d : ℕ, Nonempty (UnitriangularHopfPresentation k (U n) d) :=
     (X n).unitriangular

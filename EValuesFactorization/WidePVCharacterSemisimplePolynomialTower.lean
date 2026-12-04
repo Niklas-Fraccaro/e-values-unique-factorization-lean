@@ -1,6 +1,5 @@
 import EValuesFactorization.ActualValueCharacterAdjointTower
 import EValuesFactorization.NumericalCharacterSemisimpleTower
-import EValuesFactorization.WidePVNumericalEvaluationTransition
 import EValuesFactorization.WidePVSemisimpleCharacterStage
 
 /-! The semisimple and polynomial factors on the original strict and broad
@@ -17,9 +16,11 @@ local notation "k₀" => WideE.AlgebraicComplex
 local notation "B" => exponentialAlgebra
 
 attribute [local instance] StrictEUnit.formalAmbientBaseAlgebra StrictEUnit.formalAmbientBaseTower
-attribute [local instance 4000] widePVGroupCoordinateRing
+attribute [local instance 4000] widePVGroupCoordinateRing Algebra.toModule
+attribute [local instance 3000] originalPVConstantsAlgebra
 
 set_option synthInstance.maxHeartbeats 130000
+set_option maxHeartbeats 1700000
 set_option maxRecDepth 4096
 
 variable {d : ℕ → ℕ} (F : ∀ n, BroadArithmeticFrame (Fin (d n)))
@@ -29,8 +30,6 @@ local notation "Vₙ" => (fun n => wideFrobeniusAlgebra (F n))
 local notation "Dₙ" => (fun n => wideStageValues (Vₙ n))
 local notation "Hₙ" => (fun n => widePVGroup (P n))
 
-local instance widePVSemisimplePolynomialAlgebra (n : ℕ) : Algebra k₀ (Hₙ n) :=
-  (Hₙ n).algebra
 local instance widePVSemisimplePolynomialHopf (n : ℕ) : HopfAlgebra k₀ (Hₙ n) :=
   widePVGroupHopf (P n)
 local instance widePVSemisimplePolynomialDomain (n : ℕ) : IsDomain (Hₙ n) :=
@@ -60,14 +59,13 @@ theorem HasWidePVCharacterKernelHopfTower.semisimplePolynomialTower
     (hStage : ∀ n, HasFactorialAdjointCoverRealization F P hV n) :
     HasWidePVCharacterSemisimplePolynomialTower F P A hB hV n₀ := by
   letI : Algebra B A := (Subalgebra.inclusion hB).toRingHom.toAlgebra
-  obtain ⟨p, ev, hev, cl, he, hp, hKernel⟩ := hTower
+  obtain ⟨p, ev, hev, cl, i, he, hp, hStep, hKernel⟩ := hTower
   let marked (n m : ℕ) (h : n ≤ m) (t : Hₙ n →ₐc[k₀] Hₙ m) : Prop :=
     IsWidePVNumericalTransition (P n) (P m) (hV h) t
-  have hExists (n m : ℕ) (h : n ≤ m) : ∃ t : Hₙ n →ₐc[k₀] Hₙ m,
-      (ev m).comp (t : Hₙ n →ₐ[k₀] Hₙ m) = ev n := by
-    rw [he n, he m]
-    exact (existsUnique_widePVNumericalEvaluationTransition F P hV p hp h).exists
-  choose v hv using hExists
+  let v (n m : ℕ) (h : n ≤ m) : Hₙ n →ₐc[k₀] Hₙ m :=
+    bialgHomTowerTransition i n m h
+  have hv (n m : ℕ) (h : n ≤ m) : (ev m).comp (v n m h : Hₙ n →ₐ[k₀] Hₙ m) = ev n :=
+    algHom_comp_bialgHomTowerTransition i ev hStep h
   have hMark {n m : ℕ} (h : n ≤ m) (t : Hₙ n →ₐc[k₀] Hₙ m) (ht : marked n m h t) :
       t = v n m h := by
     have htEval : (ev m).comp (t : Hₙ n →ₐ[k₀] Hₙ m) = ev n := by

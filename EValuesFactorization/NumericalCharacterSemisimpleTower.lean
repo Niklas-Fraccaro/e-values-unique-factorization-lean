@@ -16,7 +16,7 @@ local notation "k₀" => WideE.AlgebraicComplex
 local notation "B" => exponentialAlgebra
 
 local instance numericalSemisimpleTowerGroundClosed : IsAlgClosed k₀ :=
-  stage17_algebraicTaylorField_isAlgClosed
+  StrictEUnit.stage17_algebraicTaylorField_isAlgClosed
 local instance numericalSemisimpleTowerExponentialAlgebra : Algebra k₀ B := exponentialAlgebra.algebra
 
 set_option synthInstance.maxHeartbeats 130000
@@ -42,21 +42,29 @@ def HasNumericalCharacterSemisimplePolynomialTower
     ∃ (hopf : HopfAlgebra k₀ C),
       letI : HopfAlgebra k₀ C := hopf
       ∃ (e : ∀ n, K n →ₐc[k₀] C) (X : ∀ n, MarkedSemisimpleStageData b Marked n),
-        (∀ n, Injective (e n)) ∧ (∀ x : C, ∃ n y, e n y = x) ∧
+        IsDomain C ∧ (∀ n, Injective (e n)) ∧ (∀ x : C, ∃ n y, e n y = x) ∧
         Nonempty ((B ⊗[k₀] C) ≃ₐ[B] A) ∧
         letI : ∀ n, HopfAlgebra k₀ (X n).semisimple := fun n => (X n).semisimpleHopf
+        letI : ∀ n, CommRing (X n).adjoint := fun n => (X n).adjointRing
+        letI : ∀ n, HopfAlgebra k₀ (X n).adjoint := fun n => (X n).adjointHopf
         letI : ∀ n, CommRing (X n).cover := fun n => (X n).coverRing
         letI : ∀ n, HopfAlgebra k₀ (X n).cover := fun n => (X n).coverHopf
         let R := ⨆ n, ((e n).comp (X n).projection : (X n).semisimple →ₐ[k₀] C).range
         ∃ (hR : IsHopfSubalgebra R),
           letI : HopfAlgebra k₀ R := hR.hopfAlgebra
-          ∃ (q : ∀ n, (X n).semisimple →ₐc[k₀] (X n).cover)
+          ∃ (a : ∀ {n m : ℕ}, n ≤ m → (X n).semisimple →ₐc[k₀] (X m).semisimple)
+            (t : ∀ {n m : ℕ}, n ≤ m → (X n).adjoint →ₐc[k₀] (X m).adjoint)
+            (q : ∀ n, (X n).semisimple →ₐc[k₀] (X n).cover)
             (p : ∀ {n m : ℕ}, n ≤ m → (X n).cover →ₐc[k₀] (X m).cover)
             (f : ∀ n, (X n).cover →ₐc[k₀] R),
-            (∀ n, IsUniversalFiniteHopfCover (q n) ∧ Injective (f n)) ∧
+            (∀ n, IsUniversalFiniteHopfCover (q n) ∧ Injective (f n) ∧
+              (q n).comp (X n).adjointToSemisimple = (X n).covering) ∧
             (∀ x : R, ∃ n y, f n y = x) ∧
             (∀ n, hR.bialgHom.comp ((f n).comp (q n)) = (e n).comp (X n).projection) ∧
-            (∀ {n m : ℕ} (h : n ≤ m), Injective (p h) ∧ (f m).comp (p h) = f n) ∧
+            (∀ {n m : ℕ} (h : n ≤ m), Injective (t h) ∧ Injective (p h) ∧
+              (a h).comp (X n).adjointToSemisimple = (X m).adjointToSemisimple.comp (t h) ∧
+              (p h).comp (X n).covering = (X m).covering.comp (t h) ∧
+              (p h).comp (q n) = (q m).comp (a h) ∧ (f m).comp (p h) = f n) ∧
             ∃ (d : ℕ) (J : Type) (E : (R ⊗[k₀] MvPolynomial (Fin d ⊕ J) k₀) ≃ₐ[k₀] C),
               (∀ x : R, E (x ⊗ₜ[k₀] (1 : MvPolynomial (Fin d ⊕ J) k₀)) = (x : C)) ∧
               (∀ x : Fin d, E ((1 : R) ⊗ₜ[k₀] MvPolynomial.X (.inl x)) ∈
@@ -92,14 +100,13 @@ theorem HasNumericalCharacterKernelHopfTower.semisimplePolynomialTower
       ((congrArg (ev m) heq).trans (DFunLike.congr_fun (hv h) _)))
   have hComp {n m : ℕ} (h : n ≤ m) :
       (e m).comp (hopfKernelMap (b n) (b m) (v h) (d h) (hb h)) = e n := hEval n m (v h) (hv h)
-  obtain ⟨hR, a, q, p, f, hKernel, hCovers, hAllR, hExact, hTransition⟩ :=
+  obtain ⟨hR, a, t, q, p, f, hKernel, hCovers, hAllR, hExact, hTransition⟩ :=
     exists_cofinalCovers_of_markedSemisimpleStages X @v @d @hinj @hb @hMarked e he @hComp
   have hPoly := exists_polynomialTensor_of_markedSemisimpleStages X n₀ e
     (fun n => hopfKernelMap (b n) (b (n + 1)) (v n.le_succ) (d n.le_succ) (hb n.le_succ))
     (fun n => a n.le_succ) he hAll (fun n => hComp n.le_succ) (fun n => hKernel n.le_succ)
-  exact ⟨C, ring, hopf, e, X, he, hAll, hTensor, hR, q, @p, f,
-    fun n => ⟨(hCovers n).1, (hCovers n).2.1⟩, hAllR, hExact,
-    fun {n m} h => ⟨(hTransition h).1, (hTransition h).2.2⟩, hPoly⟩
+  exact ⟨C, ring, hopf, e, X, hDom, he, hAll, hTensor, hR, @a, @t, q, @p, f,
+    hCovers, hAllR, hExact, @hTransition, hPoly⟩
 
 end
 

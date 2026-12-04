@@ -45,9 +45,11 @@ def HasWidePVCharacterKernelHopfTower
   letI : Algebra B A := (Subalgebra.inclusion hB).toRingHom.toAlgebra
   ∃ (p : ∀ n, Dₙ n →ₐ[k₀] k₀) (ev : ∀ n, Hₙ n →ₐ[k₀] ℂ)
     (hev : ∀ n, Injective (ev n))
-    (classify : ∀ n (u : (Hₙ n)ˣ), IsAlgebraicScalarExp (ev n (u : Hₙ n))),
+    (classify : ∀ n (u : (Hₙ n)ˣ), IsAlgebraicScalarExp (ev n (u : Hₙ n)))
+    (i : ∀ n, Hₙ n →ₐc[k₀] Hₙ (n + 1)),
     (∀ n, ev n = widePVActualNumericalEmbedding (P n) (p n)) ∧
     (∀ n, (p (n + 1)).comp (Subalgebra.inclusion (wideStageValues_mono (hV n.le_succ))) = p n) ∧
+    (∀ n, (ev (n + 1)).comp (i n : Hₙ n →ₐ[k₀] Hₙ (n + 1)) = ev n) ∧
     HasNumericalCharacterKernelHopfTower A ev hev classify
 
 set_option maxHeartbeats 6000000 in
@@ -90,7 +92,10 @@ theorem exists_widePVCharacterKernelHopfTower
       (F := F n) (Y := 0) (P n) (p n) a hPos hNeg
     exact ⟨n, Additive.ofMul χ, exponentialPhaseOfUnit_eq _ (classify n) χ.val hc
       ((DFunLike.congr_fun (he n) (χ.val : Hₙ n)).trans hχ)⟩
-  exact ⟨p, evₙ, fun n => hev.comp (hj n), classify, he, hp,
+  have hOriginalStep (n : ℕ) :
+      (evₙ (n + 1)).comp (i n : Hₙ n →ₐ[k₀] Hₙ (n + 1)) = evₙ n :=
+    AlgHom.ext fun x => congrArg ev (DFunLike.congr_fun (hStep n) x)
+  exact ⟨p, evₙ, fun n => hev.comp (hj n), classify, i, he, hp, hOriginalStep,
     hasNumericalCharacterKernelHopfTower_of_stageEmbeddings (H := fun n => ↥(Hₙ n))
       ev hev i hi j hj hStep hAll classify hPhase jB hjB⟩
 

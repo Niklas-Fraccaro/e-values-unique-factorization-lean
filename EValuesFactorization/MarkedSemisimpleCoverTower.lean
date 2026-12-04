@@ -39,6 +39,8 @@ theorem exists_cofinalCovers_of_markedSemisimpleStages
     (hMarked : ∀ {n m : ℕ} (h : n ≤ m) (t : H n →ₐc[k] H m), Marked n m h t → t = v h) :
     letI : ∀ n, HopfAlgebra k (K n) := fun n => (hopfKernelIdeal_isHopf (b n)).quotientHopf
     letI : ∀ n, HopfAlgebra k (X n).semisimple := fun n => (X n).semisimpleHopf
+    letI : ∀ n, CommRing (X n).adjoint := fun n => (X n).adjointRing
+    letI : ∀ n, HopfAlgebra k (X n).adjoint := fun n => (X n).adjointHopf
     letI : ∀ n, CommRing (X n).cover := fun n => (X n).coverRing
     letI : ∀ n, HopfAlgebra k (X n).cover := fun n => (X n).coverHopf
     ∀ (e : ∀ n, K n →ₐc[k] C), (∀ n, Injective (e n)) →
@@ -48,6 +50,7 @@ theorem exists_cofinalCovers_of_markedSemisimpleStages
       ∃ (hR : IsHopfSubalgebra R),
         letI : HopfAlgebra k R := hR.hopfAlgebra
         ∃ (a : ∀ {n m : ℕ}, n ≤ m → (X n).semisimple →ₐc[k] (X m).semisimple)
+          (t : ∀ {n m : ℕ}, n ≤ m → (X n).adjoint →ₐc[k] (X m).adjoint)
           (q : ∀ n, (X n).semisimple →ₐc[k] (X n).cover)
           (p : ∀ {n m : ℕ}, n ≤ m → (X n).cover →ₐc[k] (X m).cover)
           (f : ∀ n, (X n).cover →ₐc[k] R),
@@ -64,7 +67,9 @@ theorem exists_cofinalCovers_of_markedSemisimpleStages
             (q n).comp (X n).adjointToSemisimple = (X n).covering) ∧
           (∀ x : R, ∃ n y, f n y = x) ∧
           (∀ n, hR.bialgHom.comp ((f n).comp (q n)) = (e n).comp (X n).projection) ∧
-          ∀ {n m : ℕ} (h : n ≤ m), Injective (p h) ∧
+          ∀ {n m : ℕ} (h : n ≤ m), Injective (t h) ∧ Injective (p h) ∧
+            (a h).comp (X n).adjointToSemisimple = (X m).adjointToSemisimple.comp (t h) ∧
+            (p h).comp (X n).covering = (X m).covering.comp (t h) ∧
             (p h).comp (q n) = (q m).comp (a h) ∧ (f m).comp (p h) = f n := by
   letI : ∀ n, HopfAlgebra k (K n) := fun n => (hopfKernelIdeal_isHopf (b n)).quotientHopf
   let S := fun n => (X n).semisimple
@@ -99,6 +104,7 @@ theorem exists_cofinalCovers_of_markedSemisimpleStages
     ∃ (hR : IsHopfSubalgebra R),
       letI : HopfAlgebra k R := hR.hopfAlgebra
       ∃ (a : ∀ {n m : ℕ}, n ≤ m → S n →ₐc[k] S m)
+        (t : ∀ {n m : ℕ}, n ≤ m → A n →ₐc[k] A m)
         (q : ∀ n, S n →ₐc[k] P n) (p : ∀ {n m : ℕ}, n ≤ m → P n →ₐc[k] P m)
         (f : ∀ n, P n →ₐc[k] R),
         (∀ {n m : ℕ} (h : n ≤ m), ∃ hs : (kmap h).comp (g n) = (g m).comp (a h),
@@ -108,7 +114,8 @@ theorem exists_cofinalCovers_of_markedSemisimpleStages
         (∀ n, IsUniversalFiniteHopfCover (q n) ∧ Injective (f n) ∧ (q n).comp (i n) = j n) ∧
         (∀ x : R, ∃ n y, f n y = x) ∧
         (∀ n, hR.bialgHom.comp ((f n).comp (q n)) = (e n).comp (g n)) ∧
-        ∀ {n m : ℕ} (h : n ≤ m), Injective (p h) ∧
+        ∀ {n m : ℕ} (h : n ≤ m), Injective (t h) ∧ Injective (p h) ∧
+          (a h).comp (i n) = (i m).comp (t h) ∧ (p h).comp (j n) = (j m).comp (t h) ∧
           (p h).comp (q n) = (q m).comp (a h) ∧ (f m).comp (p h) = f n
   intro e he hEval
   letI (n : ℕ) : IsDomain (K n) :=
@@ -192,13 +199,13 @@ theorem exists_cofinalCovers_of_markedSemisimpleStages
     exists_cofinalUniversalSemisimpleCovers A S P @a' @t' (fun {n m} h => ht n m h) i
       (fun n => (X n).adjointFiberInjective) (fun n => (X n).adjointFiberFinite)
       j (fun n => (X n).universal) l (fun n => (hl n).1) @hAdjS @hComp hCover hLift
-  refine ⟨hR, @a', q, @p, f, (fun {n m} h => ⟨ha n m h, hKer n m h⟩),
+  refine ⟨hR, @a', @t', q, @p, f, (fun {n m} h => ⟨ha n m h, hKer n m h⟩),
     (fun n => ⟨(hq n).1, hf n, (hq n).2⟩), hAll, ?_, ?_⟩
   · intro n
     rw [hSame n]
     exact (hl n).2
   · intro n m h
-    exact ⟨(hp h).1, (hp h).2.2, hStep h⟩
+    exact ⟨ht n m h, (hp h).1, hAdjS h, (hp h).2.1, (hp h).2.2, hStep h⟩
 
 end
 
