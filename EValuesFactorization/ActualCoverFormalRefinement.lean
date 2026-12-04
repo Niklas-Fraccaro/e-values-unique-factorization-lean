@@ -71,7 +71,8 @@ attribute [local instance] StrictEUnit.formalAmbientBaseAlgebra StrictEUnit.form
 
 set_option synthInstance.maxHeartbeats 85000
 
-private theorem tensorRingHom_eq_of_factors {R A B E : Type*}
+/-- Equalities on the two factor inclusions determine a tensor-ring map. -/
+theorem tensorRingHom_eq_of_factors {R A B E : Type*}
     [CommRing R] [CommRing A] [CommRing B] [CommRing E] [Algebra R A] [Algebra R B]
     (f g : A ⊗[R] B →+* E)
     (hl : ∀ a : A, f (a ⊗ₜ[R] (1 : B)) = g (a ⊗ₜ[R] (1 : B)))

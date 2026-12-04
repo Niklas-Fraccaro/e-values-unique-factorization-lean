@@ -109,6 +109,7 @@ theorem exists_absoluteFiniteSemidirectQuotient
     (hSepG : ∀ z : G, z ≠ 0 → ∃ p : G →ₐ[k] k, p z ≠ 0) :
     let f₀ := (chart.symm.toAlgHom.comp (absoluteFiniteSemidirectCoordinate e (j : D →ₐ[k] H) d)).toRingHom
     ∃ I : HopfAlgebra k (C → D),
+      I.toBialgebra.toAlgebra = Pi.algebra C (fun _ => D) ∧
       letI : Algebra k (C → D) := I.toBialgebra.toAlgebra
       letI : HopfAlgebra k (C → D) := I
       ∃ (f : (C → D) →ₐc[k] G) (l : (D →ₐ[k] k) → C → ((C → D) →ₐ[k] k)),
@@ -155,10 +156,11 @@ theorem exists_absoluteFiniteSemidirectQuotient
     rfl
   obtain ⟨hΔ, hS⟩ := finiteSemidirectMaps_compatible θc f τ hSepG hEval hMul hInv
   let I := hopfOfInjective f hf (finiteSemidirectComul θc) (finiteSemidirectAntipode θc).toLinearMap hΔ hS
+  have hI : I.toBialgebra.toAlgebra = Pi.algebra C (fun _ => D) := rfl
   letI : Algebra k (C → D) := I.toBialgebra.toAlgebra
   letI : HopfAlgebra k (C → D) := I
   let j' : (C → D) →ₐc[k] G := BialgHom.ofAlgHom f (LinearMap.ext fun _ => rfl) (LinearMap.ext hΔ)
-  refine ⟨I, j', finiteSemidirectPoint, hf, rfl, fun _ _ _ => rfl, ?_, ?_, ?_⟩
+  refine ⟨I, hI, j', finiteSemidirectPoint, hf, rfl, fun _ _ _ => rfl, ?_, ?_, ?_⟩
   · have hOne : τ 1 = (1, 1) := by
       change ((r 1).left, (r 1).right) = _
       rw [map_one]

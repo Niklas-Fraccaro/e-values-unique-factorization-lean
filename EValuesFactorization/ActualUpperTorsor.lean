@@ -5,6 +5,7 @@ import EValuesFactorization.CoverStageCoordinateTransition
 import EValuesFactorization.KummerCoverKernelFrame
 import EValuesFactorization.InjectiveTorsorCoaction
 import EValuesFactorization.MarkedCentralProductExtension
+import EValuesFactorization.TorsorGroupTransport
 import WideE.KummerIntermediateField
 
 /-! One absolute frame of the central lift serves both arithmetic and realization. -/
@@ -22,6 +23,7 @@ local notation "κ" => WideE.AlgebraicComplex
 local notation "R" => LaurentPolynomial κ
 local notation "I" d:max => Fin (d + 1)
 
+set_option maxHeartbeats 1300000 in
 /-- The finite covering torsor and the connected representation use the
 same entries of the absolute fundamental matrix. -/
 structure ActualUpperTorsorData {A S H : Type} [CommRing A] [CommRing S] [CommRing H]
@@ -73,10 +75,7 @@ local notation "ρ" => productConstantCoaction κ Q H
 local notation "M" => Algebra.TensorProduct.map
 
 local instance actualUpperTorsorGroundTower : IsScalarTower κ R S :=
-  IsScalarTower.of_algebraMap_eq fun c => by
-    change (algebraMap κ Q c) ⊗ₜ[κ] (1 : H) =
-      algebraMap R Q (algebraMap κ R c) ⊗ₜ[κ] (1 : H)
-    exact congrArg (· ⊗ₜ[κ] (1 : H)) (IsScalarTower.algebraMap_apply κ R Q c)
+  actualCyclicAbsoluteGroundTower (k := κ) (H := H) (N := q * e)
 
 set_option maxHeartbeats 2300000 in
 set_option synthInstance.maxHeartbeats 110000 in
@@ -122,19 +121,28 @@ theorem exists_actualUpperTorsor
   let F' : A →ₐ[R] S := {F.toRingHom with commutes' := hBase}
   have hF : F'.restrictScalars κ = F := AlgHom.ext fun _ => rfl
   have hInjective : Injective F' := (tensorAlgMap_injective (B := κ) (kummerAlgHom κ e)
-    (j : J →ₐ[κ] H) (kummerAlgHom_injective he) hj).comp p.injective
+    (j : J →ₐ[κ] H) (kummerAlgHom_injective κ he) hj).comp p.injective
   have hDR (a : R) : D (algebraMap R S a) = algebraMap R S (laurentEulerDerivation a) := by
     rw [← hBase a, hD, hA, hBase]
   obtain ⟨hFin, hEt, hFlt⟩ := markedCentralProductExtension p j hFinite hEtale hFlat he
-  obtain ⟨G', I, J', U, s, hs, hU, hConnected⟩ := exists_actualCyclicAbsoluteTorsor_of_generator
+  obtain ⟨G', upperRing, upperHopf, U, s, hs, hU, hConnected⟩ := exists_actualCyclicAbsoluteTorsor_of_generator
     (Nat.mul_pos hq he) ξ hξ laurentEulerDerivation D hDR hConstants E hE hED hρ
-  letI : CommRing G' := I
-  letI : HopfAlgebra κ G' := J'
+  letI : CommRing G' := upperRing
+  letI : HopfAlgebra κ G' := upperHopf
   letI : Algebra.FiniteType κ G' := U.group_finiteType
   letI : IsDomain S := centralKummerProduct_isDomain H
-  letI : Nontrivial A := hInjective.nontrivial
+  letI : Nontrivial A := F'.toRingHom.domain_nontrivial
   obtain ⟨z, _, _, hEq⟩ := exists_coverStageCoordinateTransition T U laurentEulerDerivation dA D
     hA hDR hT hU hConstants F' hInjective hD
+  let upperBase : Algebra R S :=
+    Algebra.TensorProduct.leftAlgebra («R» := κ) (A := Q) (B := H) («S» := R)
+  letI : Algebra R (R ⊗[κ] H) := upperBase
+  letI : SMul R (R ⊗[κ] H) := upperBase.toSMul
+  letI : IsScalarTower κ R (R ⊗[κ] H) :=
+    actualCyclicAbsoluteGroundTower (k := κ) (H := H) (N := q * e)
+  letI : Algebra A (R ⊗[κ] H) := F'.toRingHom.toAlgebra
+  letI : IsScalarTower κ A (R ⊗[κ] H) :=
+    IsScalarTower.of_algHom (F'.restrictScalars κ)
   obtain ⟨hK, hAbelian, V, hKernel⟩ := exists_actualCyclicFiniteKernel T U j hFinite he p F'
     hF z hEq hFin hFlt
   let K := G' ⧸ hopfKernelIdeal z
@@ -142,15 +150,18 @@ theorem exists_actualUpperTorsor
   letI : Module.Finite κ K := hK
   let r : G' →ₐ[κ] K := Ideal.Quotient.mkₐ κ (hopfKernelIdeal z)
   have hr : Surjective r := Ideal.Quotient.mkₐ_surjective κ (hopfKernelIdeal z)
-  have hV : ∀ a, tensorDerivation D (V.coaction a) = V.coaction (D a) :=
-    coverCoaction_restrict_differential D (U.coaction.restrictScalars κ) hU r
-      (V.coaction.restrictScalars κ) (fun a => (hKernel a).symm)
-  obtain ⟨ι, hι, n, hn, hOrder, ⟨µ⟩⟩ := exists_muProductCoordinateAlgebra_equiv_of_abelianPoints hAbelian
+  let ρK : S →ₐ[κ] S ⊗[κ] K := affineHopfCoactionOnGround V
+  have hρK (a : S) : M (AlgHom.id κ S) r (U.coaction a) = ρK a :=
+    (hKernel a).symm
+  have hV : ∀ a, tensorDerivation D (ρK a) = ρK (D a) :=
+    coverCoaction_restrict_differential D (affineHopfCoactionOnGround U) hU r ρK hρK
+  obtain ⟨ι, hι, n, hn, hOrder, ⟨coordinateEquiv⟩⟩ :=
+    exists_muProductCoordinateAlgebra_equiv_of_abelianPoints hAbelian
   letI : Fintype ι := hι
-  obtain ⟨splitIn, splitOut, hSplit, hTensor⟩ := exists_split_cyclic_presentation n µ
+  obtain ⟨splitIn, splitOut, hSplit, hTensor⟩ := exists_split_cyclic_presentation n coordinateEquiv
   letI : IsPrincipalIdealRing R := laurentPolynomial_isPrincipalIdealRing κ
   obtain ⟨d, Z, W, Y, C, _, hGen, hDY, hY, hWY⟩ := exists_absoluteCoverFrame_on_both_restrictions
-    U D hU r hr s hs (V.coaction.restrictScalars κ) ρ (fun a => (hKernel a).symm) hConnected
+    U D hU r hr s hs ρK ρ hρK hConnected
   exact ⟨hFin, hEt, hBase, hKummer, ⟨{
     kernel := K
     torsor := V

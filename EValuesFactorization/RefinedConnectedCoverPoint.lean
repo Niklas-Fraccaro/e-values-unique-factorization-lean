@@ -73,7 +73,7 @@ theorem exists_refinedConnectedCoverPoint
   have hComp : p'.toRingHom.comp (algebraMap S (Sᵣ r)) = p.toRingHom :=
     congrArg AlgHom.toRingHom hCompat
   have hp' : Function.Injective p' := by
-    apply ringHom_injective_of_integral_of_base_injective p'.toRingHom
+    apply ringHom_injective_of_integral_of_base_injective (A := S) («S» := Sᵣ r) («L» := F) p'.toRingHom
     rw [hComp]
     exact hp
   obtain ⟨D', hD', _⟩ := existsUnique_derivationOverConstants_of_formallyEtale («S» := Sᵣ r) D

@@ -115,19 +115,16 @@ theorem SplitValueStageChart.divisorInputs :
   letI : IsAlgClosed k := IsAlgClosure.isAlgClosed ℚ
   letI : IsDomain c.C := c.domainC
   letI : IsDomain c.D := c.domainD
-  letI : IsDomain (c.C ⊗[k] c.D) :=
-    tensorProduct_isDomain_of_isAlgClosed (k := k) (A := c.C) (C := c.D)
-  letI : IsDomain L :=
-    tensorProduct_isDomain_of_isAlgClosed (k := k) (A := A[c.H]) (C := c.C)
-  letI : IsDomain U :=
-    tensorProduct_isDomain_of_isAlgClosed (k := k) (A := A[c.J]) (C := c.C ⊗[k] c.D)
+  letI : IsDomain (c.C ⊗[k] c.D) := tensorProduct_isDomain_of_isAlgClosed
+  letI : IsDomain L := tensorProduct_isDomain_of_isAlgClosed
+  letI : IsDomain U := tensorProduct_isDomain_of_isAlgClosed
   letI : UniqueFactorizationMonoid L :=
     eL.toMulEquiv.uniqueFactorizationMonoid inferInstance
   letI : UniqueFactorizationMonoid U :=
     eU.toMulEquiv.uniqueFactorizationMonoid inferInstance
   obtain ⟨hunit, hsq, hcommon⟩ :=
     splitValueStageTransition_divisorInputs c.lattice_le c.C c.D c.upper_fg
-  exact divisorInputs_of_ringModels eL eU (Subring.inclusion hXY)
+  exact divisorInputs_of_ringModels (X := X) (Y := Y) (L := L) (U := U) eL eU (Subring.inclusion hXY)
     (splitValueStageTransition c.lattice_le c.C c.D).toRingHom c.compatible hunit hsq hcommon
 
 

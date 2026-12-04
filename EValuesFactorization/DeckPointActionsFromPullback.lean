@@ -66,4 +66,19 @@ theorem exists_deckPullbackFactor {Q : Type*} [CommRing Q] [HopfAlgebra k Q]
       _ = (q.comp (B' b)).comp (B' a) := congrArg (·.comp (B' a)) (hB b).symm
       _ = _ := BialgHom.comp_assoc _ _ _
 
+/-- The regular pullbacks of the steps of a group action on an affine group. -/
+structure DeckBialgPullback (k H C : Type*) [Field k] [CommRing H]
+    [HopfAlgebra k H] [Group C] where
+  map : C → H →ₐc[k] H
+  map_one : map 1 = BialgHom.id k H
+  map_mul : ∀ a b, map (a * b) = (map b).comp (map a)
+
+/-- Regular factorizations of deck steps give a single pullback action downstairs. -/
+theorem exists_deckBialgPullbackFactor {Q : Type*} [CommRing Q] [HopfAlgebra k Q]
+    (q : Q →ₐc[k] H) (hq : Injective q) (B : DeckBialgPullback k H C)
+    (hFactor : ∀ a, ∃ M : Q →ₐc[k] Q, q.comp M = (B.map a).comp q) :
+    ∃ B' : DeckBialgPullback k Q C, ∀ a, q.comp (B'.map a) = (B.map a).comp q := by
+  obtain ⟨B', hB, hOne, hMul⟩ := exists_deckPullbackFactor q hq B.map B.map_one B.map_mul hFactor
+  exact ⟨⟨B', hOne, hMul⟩, hB⟩
+
 end EValuesFactorization

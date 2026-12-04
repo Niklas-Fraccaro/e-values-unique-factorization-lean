@@ -1,4 +1,4 @@
-import EValuesFactorization.AbsoluteFiniteSemidirectCoordinate
+import EValuesFactorization.AbsoluteAdjointDeckMarks
 import EValuesFactorization.DeckPointActionsFromPullback
 import EValuesFactorization.GeometricIntegrality
 
@@ -12,7 +12,9 @@ open scoped Polynomial
 
 namespace EValuesFactorization
 
-variable {k G H D C ι : Type*} [Field k]
+universe u
+
+variable {k G H D : Type u} {C ι : Type*} [Field k]
   [CommRing G] [HopfAlgebra k G] [CommRing H] [HopfAlgebra k H] [CommRing D] [HopfAlgebra k D]
   [Group C] [Fintype C] [DecidableEq C] [Fintype ι] [DecidableEq ι]
 
@@ -57,19 +59,8 @@ theorem exists_absoluteFiniteQuotient_of_adjointDeck
     (hCenter : Subgroup.center (D →ₐ[k] k) = ⊥)
     (hSepH : ∀ z : H, z ≠ 0 → ∃ p : H →ₐ[k] k, p z ≠ 0)
     (hSepG : ∀ z : G, z ≠ 0 → ∃ p : G →ₐ[k] k, p z ≠ 0) :
-    let f₀ := (chart.symm.toAlgHom.comp (absoluteFiniteSemidirectCoordinate e (j : D →ₐ[k] H) d)).toRingHom
-    ∃ (θ : C →* MulAut (D →ₐ[k] k)) (I : HopfAlgebra k (C → D)),
-      letI : Algebra k (C → D) := I.toBialgebra.toAlgebra
-      letI : HopfAlgebra k (C → D) := I
-      ∃ (f : (C → D) →ₐc[k] G) (l : (D →ₐ[k] k) → C → ((C → D) →ₐ[k] k)),
-        (∀ c p, θ c p = p.comp (B (c, 1) : D →ₐ[k] D)) ∧
-        Injective f ∧ (f : (C → D) →ₐ[k] G).toRingHom = f₀ ∧
-        (∀ p c x, l p c x = p (x c)) ∧
-        (l (Bialgebra.counitAlgHom k D) 1 = Bialgebra.counitAlgHom k (C → D)) ∧
-        (∀ p q c c', hopfPointMul (l p c) (l q c') =
-          l (hopfPointMul p (q.comp (B (c, 1) : D →ₐ[k] D))) (c * c')) ∧
-        ∀ p c a, (F ⟨p, (c, a)⟩).comp (f : (C → D) →ₐ[k] G) =
-          l ((p.comp (j : D →ₐ[k] H)) * ((Polynomial.aeval a.toAdd).comp d)) c := by
+    AbsoluteAdjointDeckData (k := k) (G := G) (H := H) (D := D) φ F (j : D →ₐ[k] H)
+      (absoluteAdjointDeckRingMap e chart (j : D →ₐ[k] H)) := by
   obtain ⟨Θ, hΘ⟩ := exists_hopfDeckPointAction B hOne hMul
   let θ := Θ.comp (MonoidHom.inl C (Multiplicative k))
   let m : Multiplicative k →* (D →ₐ[k] k) :=
@@ -95,9 +86,13 @@ theorem exists_absoluteFiniteQuotient_of_adjointDeck
       Prod.ext (one_mul c) (mul_one a)
     rw [hB, ← hΘ, ← hProd, map_mul, MulAut.mul_apply, hInner']
     rfl
-  obtain ⟨I, f, l, hf, hf₀, hl, hlOne, hlMul, hlComp⟩ :=
+  obtain ⟨I, hI, f, l, hf, hf₀, hl, hlOne, hlMul, hlComp⟩ :=
     exists_absoluteFiniteSemidirectQuotient e chart φ F hF j hj d m
     (fun _ => rfl) θ (fun c => B (c, 1)) hθ hAct hFixed hSepH hSepG
-  exact ⟨θ, I, f, l, hθ, hf, hf₀, hl, hlOne, hlMul, hlComp⟩
+  refine ⟨d, fun c => B (c, 1), θ, I, hI, f, l, ?_⟩
+  unfold AbsoluteAdjointDeckMarks
+  refine ⟨hθ, hOne, ?_, hf, hf₀, hl, hlOne, hlMul, hlComp⟩
+  intro c c'
+  simpa only [Prod.mk_mul_mk, one_mul] using hMul (c, 1) (c', 1)
 
 end EValuesFactorization

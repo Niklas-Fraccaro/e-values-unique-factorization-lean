@@ -13,6 +13,7 @@ namespace EValuesFactorization
 open StrictEUnit WideE LaurentPolynomial
 open scoped LaurentSeries TensorProduct Polynomial
 
+set_option synthInstance.maxHeartbeats 110000
 attribute [local instance 2000] Algebra.toModule
 
 variable {k H : Type} [Field k] [CharZero k] [CommRing H]
@@ -25,9 +26,22 @@ local notation "Q" => Polynomial B
 local notation "P" => Q ⊗[B] S
 local notation "L" => (Algebra.TensorProduct.includeLeft : B →ₐ[k] S)
 
+local instance (priority := 4000) refinedCoverLaurentProductAlgebra : Algebra B S :=
+  Algebra.TensorProduct.leftAlgebra
+private abbrev refinedCoverLogProductRing : CommRing P :=
+  Algebra.TensorProduct.instCommRing («R» := B) (A := Q) («B» := S)
+attribute [local instance 4000] refinedCoverLogProductRing
+local instance (priority := 4000) refinedCoverLogProductAlgebra : Algebra Q P :=
+  Algebra.TensorProduct.leftAlgebra («R» := B) («S» := Q) (A := Q) («B» := S)
+local instance (priority := 4000) refinedCoverLogProductGroundAlgebra : Algebra k P :=
+  Algebra.TensorProduct.leftAlgebra («R» := B) («S» := k) (A := Q) («B» := S)
+local instance (priority := 4000) refinedCoverLaurentSelfModule : Module S S := Semiring.toModule
+local instance (priority := 4000) refinedCoverLogSelfModule : Module P P := Semiring.toModule
+
+omit [CharZero k] in
 private theorem formalCoverLogDerivation_C (N : ℕ) (b : B) :
     manuscriptBaseDerivation N (Polynomial.C b) =
-      Polynomial.C (((N : k)⁻¹ • laurentEulerDerivation : Derivation k B B) b) := by
+      Polynomial.C (((N : k)⁻¹ • (WideE.laurentEulerDerivation (K := k)) : Derivation k B B) b) := by
   apply Polynomial.ext
   intro t
   apply Finsupp.ext
@@ -37,8 +51,8 @@ private theorem formalCoverLogDerivation_C (N : ℕ) (b : B) :
   | zero =>
     simp only [Nat.zero_add, Polynomial.coeff_C_succ, Finsupp.zero_apply, zero_mul,
       zero_add, Polynomial.coeff_C_zero, Derivation.smul_apply]
-    change ((N : k)⁻¹ * (n : k)) * b n = (N : k)⁻¹ * (laurentEulerDerivation b) n
-    rw [laurentEulerDerivation_coeff, mul_assoc]
+    change ((N : k)⁻¹ * (n : k)) * b n = (N : k)⁻¹ * (WideE.laurentEulerDerivation b) n
+    rw [WideE.laurentEulerDerivation_coeff, mul_assoc]
   | succ t =>
     simp only [Nat.add_one, Polynomial.coeff_C_succ, Finsupp.zero_apply, zero_mul, mul_zero, add_zero]
 
@@ -64,32 +78,45 @@ theorem exists_refinedAdjoinedCoverPoint
       ∀ a, X.coaction (aRel a) =
         Algebra.TensorProduct.map aRel (AlgHom.id k H) (productConstantCoaction k B H a) := by
   let g : B →ₐ[k] F := formalBaseEmbedding.comp Polynomial.CAlgHom
-  let d := formalAmbientDerivation N hN.ne'
+  let d : Derivation k F F := formalAmbientDerivation N hN.ne'
   let f : S →ₐ[k] S := Algebra.TensorProduct.map (kummerAlgHom k r) (AlgHom.id k H)
   obtain ⟨D', p', hp', hP, hG, _, hPDer, hCo'⟩ :=
     exists_refinedConnectedCoverPoint hr D d p hp hpD hCo g hMark.symm
-  let dB : Derivation k B B := (N : k)⁻¹ • laurentEulerDerivation
+  let dB : Derivation k B B := (N : k)⁻¹ • (WideE.laurentEulerDerivation (K := k))
   have hg (b : B) : d (g b) = g (dB b) := by
     change d (formalBaseEmbedding (Polynomial.C b)) = formalBaseEmbedding (Polynomial.C (dB b))
     rw [formalBaseEmbedding_differential N hN.ne', formalCoverLogDerivation_C]
   have hD (b : B) : D' (algebraMap B S b) = algebraMap B S (dB b) := by
     have hG' (a : B) : p' (algebraMap B S a) = g a := AlgHom.congr_fun hG a
     apply hp'
-    rw [← hPDer, hG', hG', hg]
+    calc
+      p' (D' (algebraMap B S b)) = d (p' (algebraMap B S b)) := (hPDer _).symm
+      _ = d (g b) := congrArg d (hG' b)
+      _ = g (dB b) := hg b
+      _ = p' (algebraMap B S (dB b)) := (hG' _).symm
+  letI : SMul k B := (inferInstance : Algebra k B).toSMul
+  letI : SMul k S := (inferInstance : Algebra k S).toSMul
+  letI : SMul B S := refinedCoverLaurentProductAlgebra.toSMul
+  letI : IsScalarTower k B S := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  letI : SMul k F := (inferInstance : Algebra k F).toSMul
   letI : Algebra B F := g.toAlgebra
+  letI : SMul B F := g.toAlgebra.toSMul
   letI : IsScalarTower k B F := IsScalarTower.of_algHom g
   let w : S →ₐ[B] F := {p'.toRingHom with commutes' := fun a => AlgHom.congr_fun hG a}
   have hW : w.restrictScalars k = p' := AlgHom.ext fun _ => rfl
   have hTrans' : Function.Injective (Polynomial.eval₂RingHom w.toRingHom (RatFunc.X : F)) := by
     let K := KummerExtension k r
+    let Sr := K ⊗[k] H
+    let w' : Sr →+* F := w.toRingHom
     letI : Module.Finite B K := KummerExtension.finite k r hr
     letI : Algebra.Etale B K := KummerExtension.etale k r hr
-    letI : Algebra S S := f.toAlgebra
-    letI : Module.Finite S S := (tensorLeft_finiteEtale (K := k) (A := B) («B» := K) (C := H)).1
-    letI : IsDomain S := centralKummerProduct_isDomain H
-    exact polynomial_eval₂_injective_of_finite_coefficients w.toRingHom
-      (RatFunc.X : F) (by rwa [show w.toRingHom.comp (algebraMap S S) = p.toRingHom from
-        congrArg AlgHom.toRingHom hP])
+    letI : Algebra S Sr := f.toAlgebra
+    letI : Module S Sr := Algebra.toModule
+    letI : Module.Finite S Sr := (tensorLeft_finiteEtale (K := k) (A := B) («B» := K) (C := H)).1
+    letI : IsDomain Sr := centralKummerProduct_isDomain H
+    have hComp : w'.comp (algebraMap S Sr) = p.toRingHom := congrArg AlgHom.toRingHom hP
+    exact polynomial_eval₂_injective_of_finite_coefficients (A := S) («B» := Sr) w' (RatFunc.X : F)
+      (by rw [hComp]; exact hTrans)
   have hEval : ((Polynomial.aeval (RatFunc.X : F) : Q →ₐ[B] F).restrictScalars k) = formalBaseEmbedding := by
     apply AlgHom.coe_ringHom_injective
     apply Polynomial.ringHom_ext
@@ -123,7 +150,11 @@ theorem exists_refinedAdjoinedCoverPoint
     have h := hIncl (f a)
     change X.coaction (i (f a)) = Algebra.TensorProduct.map i (AlgHom.id k H)
       ((U.coaction.restrictScalars k) (f a)) at h
-    rw [hU, productConstantCoaction_natural (kummerAlgHom k r) (BialgHom.id k H)] at h
+    rw [hU] at h
+    have hNatural : productConstantCoaction k B H (f a) =
+        Algebra.TensorProduct.map f (AlgHom.id k H) (productConstantCoaction k B H a) :=
+      productConstantCoaction_natural (kummerAlgHom k r) (BialgHom.id k H) a
+    rw [hNatural] at h
     change X.coaction (i (f a)) =
       ((Algebra.TensorProduct.map i (AlgHom.id k H)).comp
         (Algebra.TensorProduct.map f (AlgHom.id k H))) (productConstantCoaction k B H a) at h

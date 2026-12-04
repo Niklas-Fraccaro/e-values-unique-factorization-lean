@@ -19,7 +19,9 @@ variable {k H : Type u} {ι μ : Type v} [Field k] [CommRing H] [HopfAlgebra k H
 local notation "𝔤" => hopfInvariantDerivations k H
 local notation "𝔰" => derivedSeries k 𝔤 1
 
-private theorem hopfLieRestriction_eq_zero_of_counit_on_generators
+/-- The restriction of an invariant derivation to a Hopf subalgebra
+vanishes if its counit tangent vanishes on the algebra generators. -/
+theorem hopfLieRestriction_eq_zero_of_counit_on_generators
     (D : Subalgebra k H) (hD : IsHopfSubalgebra D)
     (s : Set H) (hSpan : Algebra.adjoin k s = D) (x : 𝔤)
     (hx : ∀ a ∈ s, Bialgebra.counitAlgHom k H (x.val a) = 0) :

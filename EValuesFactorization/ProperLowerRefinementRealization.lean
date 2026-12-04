@@ -10,6 +10,22 @@ noncomputable section
 open Function WideE StrictEUnit
 open scoped LaurentSeries TensorProduct
 
+private theorem tensorRefinementMap_eq {R A B C E : Type*}
+    [CommRing R] [CommRing A] [CommRing B] [CommRing C] [CommRing E]
+    [Algebra R A] [Algebra R B] [Algebra R C]
+    (r : B →ₐ[R] C) (p : A ⊗[R] C →+* E) (p₀ : A ⊗[R] B →+* E) (t : E →+* E)
+    (hl : ∀ x : A, p (x ⊗ₜ[R] (1 : C)) = t (p₀ (x ⊗ₜ[R] (1 : B))))
+    (hr : ∀ b : B, p ((1 : A) ⊗ₜ[R] r b) = t (p₀ ((1 : A) ⊗ₜ[R] b)))
+    (a : A ⊗[R] B) :
+    p (Algebra.TensorProduct.map (AlgHom.id R A) r a) = t (p₀ a) := by
+  let e := Algebra.TensorProduct.map (AlgHom.id R A) r
+  have hl' (x : A) : (p.comp e.toRingHom) (x ⊗ₜ[R] (1 : B)) =
+      (t.comp p₀) (x ⊗ₜ[R] (1 : B)) := by
+    change p (x ⊗ₜ[R] r 1) = _
+    rw [map_one]
+    exact hl x
+  exact tensorRingHom_eq_of_factors (p.comp e.toRingHom) (t.comp p₀) hl' hr a
+
 local notation "k" => WideE.AlgebraicComplex
 local notation "R" => LaurentPolynomial k
 local notation "V" => RatFunc (LaurentSeries k)
@@ -39,29 +55,22 @@ theorem wideCommonRamificationRealization_refinement
     wideCommonRamificationRealization S (q * m) (Nat.mul_pos hq hm)
       (ramifiedRelativeStageRefinement k (dvd_mul_right q m) (AlgHom.id R S) a) =
       TateDisk.formalRatFuncExpand k m hm (wideCommonRamificationRealization S q hq a) := by
-  let e := ramifiedRelativeStageRefinement k (dvd_mul_right q m) (AlgHom.id R S)
-  let f := (wideCommonRamificationRealization S (q * m) (Nat.mul_pos hq hm)).toRingHom.comp e.toRingHom
-  let g := (TateDisk.formalRatFuncExpand k m hm).comp (wideCommonRamificationRealization S q hq).toRingHom
-  have hl (x : S) : f (x ⊗ₜ[R] (1 : Q q)) = g (x ⊗ₜ[R] (1 : Q q)) := by
-    change wideCommonRamificationRealization S (q * m) (Nat.mul_pos hq hm)
-        (x ⊗ₜ[R] ramifiedLogBaseRefinement k (dvd_mul_right q m) (1 : Q q)) =
-      TateDisk.formalRatFuncExpand k m hm (wideCommonRamificationRealization S q hq (x ⊗ₜ[R] (1 : Q q)))
-    rw [map_one, wideCommonRamificationRealization_left, wideCommonRamificationRealization_left]
-    exact (wideRamifiedTaylor_powerCover hq hm x.val).symm
-  have hr (b : Q q) : f ((1 : S) ⊗ₜ[R] b) = g ((1 : S) ⊗ₜ[R] b) := by
-    change wideCommonRamificationRealization S (q * m) (Nat.mul_pos hq hm)
-        ((1 : S) ⊗ₜ[R] ramifiedLogBaseRefinement k (dvd_mul_right q m) b) =
-      TateDisk.formalRatFuncExpand k m hm (wideCommonRamificationRealization S q hq ((1 : S) ⊗ₜ[R] b))
-    rw [wideCommonRamificationRealization_right, wideCommonRamificationRealization_right]
-    exact formalKummerLog_refinement k hq hm b
-  change f a = g a
-  induction a using TensorProduct.induction_on with
-  | zero => rw [map_zero, map_zero]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | tmul x y =>
-    have h : x ⊗ₜ[R] y = (x ⊗ₜ[R] (1 : Q q)) * ((1 : S) ⊗ₜ[R] y) := by
-      rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
-    rw [h, map_mul, map_mul, hl, hr]
+  let r := ramifiedLogBaseRefinement k (dvd_mul_right q m)
+  let t := TateDisk.formalRatFuncExpand k m hm
+  let p := wideCommonRamificationRealization S (q * m) (Nat.mul_pos hq hm)
+  let p₀ := wideCommonRamificationRealization S q hq
+  have hl (x : S) : p (x ⊗ₜ[R] (1 : Q (q * m))) = t (p₀ (x ⊗ₜ[R] (1 : Q q))) :=
+    (wideCommonRamificationRealization_left S (q * m) (Nat.mul_pos hq hm) x).trans
+      ((wideRamifiedTaylor_powerCover hq hm x.val).symm.trans
+        (congrArg t (wideCommonRamificationRealization_left S q hq x).symm))
+  have hr (b : Q q) : p ((1 : S) ⊗ₜ[R] r b) = t (p₀ ((1 : S) ⊗ₜ[R] b)) :=
+    (wideCommonRamificationRealization_right S (q * m) (Nat.mul_pos hq hm) (r b)).trans
+      ((formalKummerLog_refinement k hq hm b).trans
+        (congrArg t (wideCommonRamificationRealization_right S q hq b).symm))
+  change p (Algebra.TensorProduct.map (AlgHom.id R S) r a) = t (p₀ a)
+  clear_value p p₀ t r
+  exact @tensorRefinementMap_eq R S (Q q) (Q (q * m)) V
+    _ _ _ _ _ _ _ _ r p.toRingHom p₀.toRingHom t hl hr a
 
 end
 

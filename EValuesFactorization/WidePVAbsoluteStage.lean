@@ -51,26 +51,16 @@ attribute [local instance 3000] actualPVConstantsRing actualPVConstantsAlgebra
   originalPVConstantsRing originalPVConstantsAlgebra
 attribute [local instance] actualPVStageNontrivial
 
-private def coactionOnGround {k B P H : Type} [Field k]
-    [CommRing B] [CommRing P] [CommRing H] [Algebra k B] [Algebra k P]
-    [Algebra B P] [IsScalarTower k B P] [HopfAlgebra k H]
-    (X : AffineHopfTorsor k B P H) : P →ₐ[k] P ⊗[k] H := by
-  let c := X.coaction
-  refine ⟨c.toRingHom, fun x => ?_⟩
-  have h := IsScalarTower.algebraMap_apply k B P x
-  change c (algebraMap k P x) = (algebraMap k P x) ⊗ₜ[k] (1 : H)
-  rw [h]
-  exact c.commutes (algebraMap k B x)
-
 local instance widePVAbsoluteNativeHopf : HopfAlgebra k₀ H₀ := widePVActualStageHopf W
 local instance widePVAbsolutePublicHopf : HopfAlgebra k₀ (widePVGroup W) := widePVGroupHopf W
 
 set_option maxHeartbeats 1800000 in
 /-- The native relative coaction expressed in the original numerical
 group coordinates. -/
-def widePVPublicStageCoaction : P₀ →ₐ[k₀] P₀ ⊗[k₀] widePVGroup W := by
-  let f := (widePVActualStageGroupEquiv W).toAlgEquiv.toAlgHom
-  exact (Algebra.TensorProduct.map (AlgHom.id k₀ P₀) f).comp (coactionOnGround (widePVActualStageTorsor W))
+def widePVPublicStageCoaction : P₀ →ₐ[k₀] P₀ ⊗[k₀] widePVGroup W :=
+  @affineHopfTransportedCoactionOnGround k₀ Q₀ P₀ H₀ (widePVGroup W)
+    _ _ _ _ _ _ _ _ _ _ _
+    (widePVActualStageTorsor W) (widePVActualStageGroupEquiv W).toAlgEquiv.toAlgHom
 
 theorem widePVPublicStageCoaction_apply (a : P₀) :
     widePVPublicStageCoaction W a =
@@ -117,13 +107,13 @@ theorem exists_widePVAbsoluteStage :
     (widePVActualStageGroupEquiv W) D₀ (widePVActualStageTorsor_differential W)
   let hS := wideFrobeniusAlgebra_stable F
   let hC := wideCommonRamification_constants (wideFrobeniusAlgebra F) W.degree hq hS
-  have hRel : coactionOnGround X = widePVPublicStageCoaction W :=
+  have hRel : affineHopfCoactionOnGround X = widePVPublicStageCoaction W :=
     AlgHom.ext fun a => (hX a).trans (widePVPublicStageCoaction_apply W a).symm
   have hData := exists_absoluteRamifiedStagePointData hq ζ hζ
     (wideStageEulerDerivation (wideFrobeniusAlgebra F) hS)
     (wideStageEulerDerivation_algebraMap (wideFrobeniusAlgebra F) hS)
     X (widePVActualStage_base_injective W) hDX hC
-  change HasAbsoluteRamifiedStagePointData (H := widePVGroup W) W.degree D₀ (coactionOnGround X)
+  change HasAbsoluteRamifiedStagePointData (H := widePVGroup W) W.degree D₀ (affineHopfCoactionOnGround X)
     (ramifiedRelativeCoordinate k₀ W.degree S₀) (ramifiedRelativeLog k₀ W.degree S₀) at hData
   exact hRel ▸ hData
 

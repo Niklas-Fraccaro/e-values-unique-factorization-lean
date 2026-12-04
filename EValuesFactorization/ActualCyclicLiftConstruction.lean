@@ -32,7 +32,10 @@ variable {A J H C G : Type} [CommRing A] [CommRing J] [CommRing H] [CommRing G]
 
 local notation "M" => Algebra.TensorProduct.map
 local instance actualCyclicLiftLowerPointGroup : Group (J →ₐ[κ] κ) := hopfPointGroup
+local instance (priority := 4500) actualCyclicLiftTensorSelfModule :
+    Module (R ⊗[κ] H) (R ⊗[κ] H) := Semiring.toModule
 
+omit [Fintype C] [DecidableEq C] [IsAlgClosed κ] [Algebra.Smooth κ J] [ConnectedSpace (PrimeSpectrum J)] in
 private theorem coverCyclicActionIterate_eq_one (θ : C → J →ₐc[κ] J)
     (hOne : θ 1 = BialgHom.id κ J) (hMul : ∀ a b, θ (a * b) = (θ b).comp (θ a))
     (c : C) {q : ℕ} (hOrder : c ^ q = 1) :
@@ -89,13 +92,21 @@ theorem exists_actualCyclicDifferentialLift
       ∀ a, productConstantCoaction κ R H (F a) =
         M F ((j : J →ₐ[κ] H).comp (π : G →ₐ[κ] J)) (T.coaction a) := by
   letI := T.group_finiteType
-  have hChar : χ = (productComponentHopfPresentation u).inclusion (fun d => (ζ : κ) ^ (ix d).val) := by
+  let values : C → κ := fun d => (ζ : κ) ^ (ix d).val
+  have hChar : χ = (productComponentHopfPresentation u).inclusion values := by
     apply u.injective
     funext d
-    exact (hχ d).trans (productComponentHopfPresentation_inclusion u _ d).symm
-  obtain ⟨p, hp, hpCo⟩ := exists_actualCyclicResidualProduct_of_pianzola hPianzola
-    T u ix 1 π hπ f hf hq (ζ : κ) (IsPrimitiveRoot.coe_units_iff.mp hζ) (hChar ▸ hβ)
+    exact (hχ d).trans (productComponentHopfPresentation_inclusion u values d).symm
+  obtain ⟨p, hp, hProduct⟩ := exists_actualCyclicResidualProduct_of_pianzola hPianzola
+    T u ix 1 π hπ f hf hq (ζ : κ) (IsPrimitiveRoot.coe_units_iff.mpr hζ) (hChar ▸ hβ)
   let ρ := (M (AlgHom.id R A) (π : G →ₐ[κ] J)).comp T.coaction
+  have hpCo (a : A) : productConstantCoaction κ R J (p a) =
+      M p.toAlgHom (AlgHom.id κ J) (ρ a) := by
+    change productConstantCoaction κ (KummerExtension κ q) J (p a) = _
+    rw [hProduct]
+    change _ = ((M p.toAlgHom (AlgHom.id κ J)).comp
+      (M (AlgHom.id κ A) (π : G →ₐ[κ] J))) (T.coaction a)
+    simp only [← Algebra.TensorProduct.map_comp, AlgHom.comp_id, AlgHom.id_comp]
   let b := l (Bialgebra.counitAlgHom κ J) c
   let E₀ := (torsorPointDeckAction T b).restrictScalars κ
   obtain ⟨E', hE', hOrder', hTwist⟩ := exists_markedSemidirectDeckAction T u l
@@ -115,6 +126,7 @@ theorem exists_actualCyclicDifferentialLift
   have hβEval : b χ = ζ := by
     change l (Bialgebra.counitAlgHom κ J) c χ = (ζ : κ)
     rw [hl, hχ, AlgHom.commutes, hζc]
+    rfl
   have hβScale : E₀ (f (KummerExtension.power κ q 1)) =
       f (KummerExtension.power κ q 1) * algebraMap κ A (ζ : κ) := by
     exact (torsorPointDeckAction_on_eigenfunction T b _ χ hβ).trans (by rw [hβEval])
@@ -146,9 +158,13 @@ theorem exists_actualCyclicDifferentialLift
   refine ⟨p, e, he, ξ, E, D, hξ, hξζ, hUpperOrder, hp, hpCo, fun a => ?_, ?_, hD, hDE, hCo, ?_⟩
   · rw [hIter, hOrder]
     rfl
-  · rw [← AlgEquiv.coe_algHom E, hE, regularCoverCoordinateStep_left]
-    exact congrArg (fun a : R => a ⊗ₜ[κ] (1 : H))
-      (by simpa only [Nat.cast_one, pow_one] using laurentScale_T_nat ξ 1)
+  · rw [← AlgEquiv.coe_algHom E, hE]
+    let left := (Algebra.TensorProduct.includeLeft : R →ₐ[κ] R ⊗[κ] H)
+    change regularCoverCoordinateStep (laurentScale ξ) θH τ (left (LaurentPolynomial.T 1)) =
+      left (LaurentPolynomial.C (ξ : κ) * LaurentPolynomial.T 1)
+    exact (regularCoverCoordinateStep_left (laurentScale ξ) θH τ
+      (LaurentPolynomial.T 1)).trans
+      (congrArg left (by simpa only [Nat.cast_one, pow_one] using laurentScale_T_nat ξ 1))
   · intro a
     let g := M (kummerAlgHom κ e) (j : J →ₐ[κ] H)
     change productConstantCoaction κ R H (g (p a)) = _
@@ -156,6 +172,6 @@ theorem exists_actualCyclicDifferentialLift
     change (((M g (j : J →ₐ[κ] H)).comp (M p.toAlgHom (AlgHom.id κ J))).comp
         (M (AlgHom.id κ A) (π : G →ₐ[κ] J))) (T.coaction a) = _
     rw [← Algebra.TensorProduct.map_comp, ← Algebra.TensorProduct.map_comp, AlgHom.comp_id,
-      AlgHom.comp_id, AlgHom.id_comp]
+      AlgHom.comp_id] <;> rfl
 
 end EValuesFactorization

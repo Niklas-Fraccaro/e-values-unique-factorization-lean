@@ -1,11 +1,11 @@
 import EValuesFactorization.AbsoluteDeckReductiveInnerMultiplier
 import EValuesFactorization.AbsoluteRamifiedDeckConjugation
 import EValuesFactorization.ReductiveDeckBialgAction
-import EValuesFactorization.DerivedAdjointAutomorphismDescent
-import EValuesFactorization.DerivedAdjointCenterFree
-import EValuesFactorization.DerivedAdjointLieKernelEquality
+import EValuesFactorization.DerivedAdjointConstantUnits
+import EValuesFactorization.RelativeDerivedAdjointLift
 import EValuesFactorization.ActualAdjointAdditiveMultiplier
 import EValuesFactorization.AbsoluteFiniteQuotientFromAdjointDeck
+import EValuesFactorization.AbsoluteAdjointDeckMarks
 
 /-! The original absolute group has its literal finite semidirect quotient
 over the derived adjoint group of one chosen reductive quotient. -/
@@ -17,16 +17,146 @@ open scoped BigOperators Matrix Polynomial TensorProduct
 
 namespace EValuesFactorization
 
-universe u v
+universe u
 
-variable {k G H : Type u} {C σ ι : Type*} {ι' η μ : Type v} [Field k] [CharZero k] [IsAlgClosed k]
+variable {k G H : Type u} {C σ ι : Type*} [Field k] [CharZero k] [IsAlgClosed k]
   [CommRing G] [HopfAlgebra k G] [CommRing H] [HopfAlgebra k H] [IsDomain H]
   [Algebra.FiniteType k H] [Group C] [Fintype C] [DecidableEq C] [Fintype σ] [DecidableEq σ]
-  [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype η] [DecidableEq η]
-  [Fintype μ] [DecidableEq μ]
+  [Fintype ι] [DecidableEq ι]
 
 local instance actualAbsoluteReductiveAbsolutePoints : Group (G →ₐ[k] k) := hopfPointGroup
 local instance actualAbsoluteReductiveRelativePoints : Group (H →ₐ[k] k) := hopfPointGroup
+
+section PointTransport
+
+variable {J D : Type u} [CommRing J] [HopfAlgebra k J] [CommRing D] [HopfAlgebra k D]
+
+omit [CharZero k] [IsAlgClosed k] in
+private theorem adjointDeck_innerOnQuotient
+    (i : D →ₐc[k] J) (B : J →ₐc[k] J) (A : D →ₐc[k] D)
+    (h : i.comp A = B.comp i)
+    (hs : Surjective (fun v : J →ₐ[k] k => v.comp (i : D →ₐ[k] J)))
+    (d : D →ₐ[k] k)
+    (hInner : ∀ v : J →ₐ[k] k,
+      (v.comp (B : J →ₐ[k] J)).comp (i : D →ₐ[k] J) =
+        @MulAut.conj (D →ₐ[k] k) hopfPointGroup d (v.comp (i : D →ₐ[k] J)))
+    (v : D →ₐ[k] k) :
+    v.comp (A : D →ₐ[k] D) = @MulAut.conj (D →ₐ[k] k) hopfPointGroup d v := by
+  obtain ⟨w, rfl⟩ := hs v
+  have he (x : D) : i (A x) = B (i x) := DFunLike.congr_fun h x
+  have heq : (w.comp (i : D →ₐ[k] J)).comp (A : D →ₐ[k] D) =
+      (w.comp (B : J →ₐ[k] J)).comp (i : D →ₐ[k] J) :=
+    AlgHom.ext (fun x => congrArg w (he x))
+  exact heq.trans (hInner w)
+
+omit [CharZero k] [IsAlgClosed k] in
+private theorem adjointDeck_mulOnQuotient (i : D →ₐc[k] J) (p q r : J →ₐ[k] k)
+    (h : hopfPointMul p q = r) :
+    hopfPointMul (p.comp (i : D →ₐ[k] J)) (q.comp (i : D →ₐ[k] J)) =
+      r.comp (i : D →ₐ[k] J) := by
+  letI : Group (J →ₐ[k] k) := hopfPointGroup
+  letI : Group (D →ₐ[k] k) := hopfPointGroup
+  let f := hopfPointPrecompose (A := k) i
+  exact (map_mul f p q).symm.trans (congrArg f h)
+
+omit [CharZero k] [IsAlgClosed k] [IsDomain H] [Algebra.FiniteType k H] in
+private theorem adjointDeck_applyCompatible
+    (q : J →ₐc[k] H) (i : D →ₐc[k] J)
+    (B : H →ₐc[k] H) (R : J →ₐc[k] J) (S : D →ₐc[k] D)
+    (hq : q.comp R = B.comp q) (hi : i.comp S = R.comp i)
+    (x y : H →ₐ[k] k) (hy : x.comp (B : H →ₐ[k] H) = y) :
+    y.comp (q.comp i : D →ₐc[k] H) =
+      (x.comp (q.comp i : D →ₐc[k] H)).comp (S : D →ₐ[k] D) := by
+  subst y
+  have h : B.comp (q.comp i) = (q.comp i).comp S := by
+    rw [← BialgHom.comp_assoc, ← hq, BialgHom.comp_assoc, ← hi, BialgHom.comp_assoc]
+  exact AlgHom.ext (fun a => congrArg x (DFunLike.congr_fun h a))
+
+end PointTransport
+
+/-- The marked quotient, carrying the relative adjoint injection, its tangent
+kernel and the properties of the coordinate ring needed for the factorial cover. -/
+def AbsoluteReductiveAdjointQuotientData
+    (e : σ ≃ C) (chart : G ≃ₐ[k] (σ → H[X]))
+    (φ : C × Multiplicative k →* MulAut (H →ₐ[k] k))
+    (F : ((H →ₐ[k] k) ⋊[φ] (C × Multiplicative k)) ≃* (G →ₐ[k] k))
+    (Q : UnitriangularKernelQuotient k H) : Prop :=
+  ∃ (D : Type u) (ringD : CommRing D),
+    letI : CommRing D := ringD
+    ∃ (hopfD : HopfAlgebra k D) (_domD : IsDomain D),
+      letI : HopfAlgebra k D := hopfD
+      letI : HopfAlgebra k Q.base := Q.isHopf.hopfAlgebra
+      Algebra.FiniteType k D ∧ IsKilling k (hopfInvariantDerivations k D) ∧
+      (∀ a : Dˣ, ∃ t : k, algebraMap k D t = (a : D)) ∧
+      ∃ i : D →ₐc[k] Q.base, Injective i ∧
+        (hopfInvariantDerivationsMap i).ker = center k (hopfInvariantDerivations k Q.base) ∧
+        let j : D →ₐ[k] H := (Q.projection.comp i : D →ₐc[k] H)
+        AbsoluteAdjointDeckData φ F j (absoluteAdjointDeckRingMap e chart j)
+
+/-- The marked quotient together with the literal coordinates of the relative adjoint model. -/
+def AbsoluteReductiveAdjointQuotientDataWithLiteralAdjoint
+    (e : σ ≃ C) (chart : G ≃ₐ[k] (σ → H[X]))
+    (φ : C × Multiplicative k →* MulAut (H →ₐ[k] k))
+    (F : ((H →ₐ[k] k) ⋊[φ] (C × Multiplicative k)) ≃* (G →ₐ[k] k))
+    (Q : UnitriangularKernelQuotient k H) : Prop :=
+  ∃ (D : Type u) (ringD : CommRing D),
+    letI : CommRing D := ringD
+    ∃ (hopfD : HopfAlgebra k D) (_domD : IsDomain D),
+      letI : HopfAlgebra k D := hopfD
+      letI : HopfAlgebra k Q.base := Q.isHopf.hopfAlgebra
+      Algebra.FiniteType k D ∧ IsKilling k (hopfInvariantDerivations k D) ∧
+      (∀ a : Dˣ, ∃ t : k, algebraMap k D t = (a : D)) ∧
+      ∃ i : D →ₐc[k] Q.base, Injective i ∧
+        (hopfInvariantDerivationsMap i).ker = center k (hopfInvariantDerivations k Q.base) ∧
+        HasLiteralDerivedAdjointCoordinates i ∧
+        let j : D →ₐ[k] H := (Q.projection.comp i : D →ₐc[k] H)
+        AbsoluteAdjointDeckData φ F j (absoluteAdjointDeckRingMap e chart j)
+
+/-- Forget the literal coordinate witness while retaining the marked deck. -/
+theorem AbsoluteReductiveAdjointQuotientDataWithLiteralAdjoint.forget
+    {e : σ ≃ C} {chart : G ≃ₐ[k] (σ → H[X])}
+    {φ : C × Multiplicative k →* MulAut (H →ₐ[k] k)}
+    {F : ((H →ₐ[k] k) ⋊[φ] (C × Multiplicative k)) ≃* (G →ₐ[k] k)}
+    {Q : UnitriangularKernelQuotient k H}
+    (h : AbsoluteReductiveAdjointQuotientDataWithLiteralAdjoint e chart φ F Q) :
+    AbsoluteReductiveAdjointQuotientData e chart φ F Q := by
+  obtain ⟨D, ringD, hopfD, domD, ftD, hKD, hUnits, i, hi, hKer, _, hDeck⟩ := h
+  exact ⟨D, ringD, hopfD, domD, ftD, hKD, hUnits, i, hi, hKer, hDeck⟩
+
+omit [CharZero k] in
+set_option maxHeartbeats 900000 in
+private theorem absoluteReductiveAdjointQuotient_of_points
+    {D : Type u} [CommRing D] [HopfAlgebra k D] [IsDomain D] [Algebra.FiniteType k D]
+    (e : σ ≃ C) (chart : G ≃ₐ[k] (σ → H[X]))
+    (φ : C × Multiplicative k →* MulAut (H →ₐ[k] k))
+    (F : ((H →ₐ[k] k) ⋊[φ] (C × Multiplicative k)) ≃* (G →ₐ[k] k))
+    (hF : ∀ p c a, F ⟨p, (c, a)⟩ = (polynomialDeckPoint (e.symm c) a.toAdd p).comp chart.toAlgHom)
+    (Q : UnitriangularKernelQuotient k H) (hKD : IsKilling k (hopfInvariantDerivations k D))
+    (hUnits : ∀ a : Dˣ, ∃ t : k, algebraMap k D t = (a : D)) :
+    letI : HopfAlgebra k Q.base := Q.isHopf.hopfAlgebra
+    ∀ (i : D →ₐc[k] Q.base) (_hi : Injective i)
+      (_hKer : (hopfInvariantDerivationsMap i).ker = center k (hopfInvariantDerivations k Q.base))
+      (_hLiteral : HasLiteralDerivedAdjointCoordinates i),
+    let j := Q.projection.comp i
+    ∀ (S : DeckBialgPullback k D (C × Multiplicative k))
+      (_hSPoint : ∀ c a x, (φ (c, a) x).comp (j : D →ₐ[k] H) =
+        (x.comp (j : D →ₐ[k] H)).comp (S.map (c, a) : D →ₐ[k] D))
+      (d : D →ₐ[k] k[X])
+      (_hd₀ : (Polynomial.aeval (0 : k)).comp d = Bialgebra.counitAlgHom k D)
+      (_hdMul : ∀ t u : k, hopfPointMul ((Polynomial.aeval t).comp d) ((Polynomial.aeval u).comp d) =
+        (Polynomial.aeval (t + u)).comp d)
+      (_hInner : ∀ a (p : D →ₐ[k] k), p.comp (S.map (1, a) : D →ₐ[k] D) =
+        @MulAut.conj (D →ₐ[k] k) hopfPointGroup ((Polynomial.aeval a.toAdd).comp d) p)
+      (_hCenter : @Subgroup.center (D →ₐ[k] k) hopfPointGroup = ⊥),
+    AbsoluteReductiveAdjointQuotientDataWithLiteralAdjoint e chart φ F Q := by
+  intro i hi hKer hLiteral j S hSPoint d hd₀ hdMul hInner hCenter
+  letI : HopfAlgebra k Q.base := Q.isHopf.hopfAlgebra
+  have hJ : Injective j := Q.projection_injective.comp hi
+  have hDeck :=
+    exists_absoluteFiniteQuotient_of_adjointDeck e chart φ F hF j hJ S.map S.map_one S.map_mul
+      hSPoint d hd₀ hdMul hInner hCenter (fun z hz => exists_algHom_ne_zero_of_finiteType hz)
+      (scalarPoints_separate_polynomialDeckChart chart)
+  exact ⟨D, inferInstance, inferInstance, inferInstance, inferInstance, hKD, hUnits, i, hi, hKer, hLiteral, hDeck⟩
 
 set_option maxHeartbeats 3200000 in
 /-- The marked polynomial absolute chart maps regularly and injectively in
@@ -34,69 +164,36 @@ coordinates from the finite cyclic semidirect product with the literal
 derived adjoint quotient. The scalar map is the original relative
 projection followed by the regular additive multiplier, on the same
 cyclic branch. -/
-theorem exists_actualAbsoluteReductiveAdjointQuotient
+theorem exists_actualAbsoluteReductiveAdjointQuotient_withLiteralAdjoint
     (Q : UnitriangularKernelQuotient k H) (hQ : Q.HasReductiveMatrixData)
     (e : σ ≃ C) (chart : G ≃ₐ[k] (σ → H[X]))
     (φ : C × Multiplicative k →* MulAut (H →ₐ[k] k))
     (F : ((H →ₐ[k] k) ⋊[φ] (C × Multiplicative k)) ≃* (G →ₐ[k] k))
     (hF : ∀ p c a, F ⟨p, (c, a)⟩ = (polynomialDeckPoint (e.symm c) a.toAdd p).comp chart.toAlgHom)
     (U : FiniteHopfMatrix k G ι) (hU : U.Generates) :
-    letI := Q.isHopf.hopfAlgebra
-    ∀ (V : FiniteHopfMatrix k Q.base ι') (hV : V.Generates)
-      (b : Basis η k (HopfCotangent k Q.base))
-      (s : Basis μ k (derivedSeries k (hopfInvariantDerivations k Q.base) 1))
-      (c : μ → Matrix ι' ι' k →ₗ[k] k),
-    let 𝔤 := hopfInvariantDerivations k Q.base
-    let 𝔰 := derivedSeries k 𝔤 1
-    let M := hopfLieMatrixHom V.matrix.val V.comul
-    let A := conjugationCoordinateMatrix c (fun j => M (s j).val) V.matrix
-    let D := matrixHopfCoordinateImage (k := k) A
-    ∀ (_hCoord : ∀ i (x : 𝔰), c i (M x.val) = s.coord i x)
-      (_hPoint : ∀ (p : Q.base →ₐ[k] k) (i j : μ),
-        p (A i j) = s.coord i (derivedLieRestriction
-          (hopfAdjointInvariantDerivationsLieEquiv b V.matrix V.comul V.counit hV p).toLieHom (s j)))
-      (hHopf : IsHopfSubalgebra D),
-    letI : HopfAlgebra k D := hHopf.hopfAlgebra
-    letI : Group (D →ₐ[k] k) := hopfPointGroup
-    let j := Q.projection.comp hHopf.bialgHom
-    let f₀ (d : D →ₐ[k] k[X]) :=
-      (chart.symm.toAlgHom.comp (absoluteFiniteSemidirectCoordinate e (j : D →ₐ[k] H) d)).toRingHom
-    ∃ (d : D →ₐ[k] k[X]) (θc : C → D →ₐc[k] D)
-      (θ : C →* MulAut (D →ₐ[k] k)) (I : HopfAlgebra k (C → D)),
-      letI : Algebra k (C → D) := I.toBialgebra.toAlgebra
-      letI : HopfAlgebra k (C → D) := I
-      ∃ (f : (C → D) →ₐc[k] G) (l : (D →ₐ[k] k) → C → ((C → D) →ₐ[k] k)),
-        (∀ c p, θ c p = p.comp (θc c : D →ₐ[k] D)) ∧
-        θc 1 = BialgHom.id k D ∧
-        (∀ c c', θc (c * c') = (θc c').comp (θc c)) ∧
-        Injective f ∧
-        (f : (C → D) →ₐ[k] G).toRingHom = f₀ d ∧
-        (∀ p c x, l p c x = p (x c)) ∧
-        (l (Bialgebra.counitAlgHom k D) 1 = Bialgebra.counitAlgHom k (C → D)) ∧
-        (∀ p q c c', hopfPointMul (l p c) (l q c') =
-          l (hopfPointMul p (q.comp (θc c : D →ₐ[k] D))) (c * c')) ∧
-        ∀ p c a, (F ⟨p, (c, a)⟩).comp (f : (C → D) →ₐ[k] G) =
-          l ((p.comp (j : D →ₐ[k] H)) * ((Polynomial.aeval a.toAdd).comp d)) c := by
-  intro V hV b s c 𝔤 𝔰 M A D hCoord hPoint hHopf j f₀
+    AbsoluteReductiveAdjointQuotientDataWithLiteralAdjoint e chart φ F Q := by
   letI : HopfAlgebra k Q.base := Q.isHopf.hopfAlgebra
-  letI : HopfAlgebra k D := hHopf.hopfAlgebra
-  letI : Group (D →ₐ[k] k) := hopfPointGroup
   letI : Algebra.FiniteType k Q.base := Q.finiteType
   letI : IsDomain Q.base := Function.Injective.isDomain Q.base.val Subtype.val_injective
+  let 𝔤 := hopfInvariantDerivations k Q.base
+  let 𝔰 := derivedSeries k 𝔤 1
   letI : FiniteDimensional k (HopfCotangent k Q.base) := hopfCotangent_finiteDimensional k Q.base
   let E := hopfLieVectorInvariantDerivations (k := k) (H := Q.base)
   letI : FiniteDimensional k 𝔤 := E.finiteDimensional
-  letI : IsDomain D := Function.Injective.isDomain D.val Subtype.val_injective
-  have hSplit : IsCompl 𝔰 (center k 𝔤) := by
-    obtain ⟨⟨J, hJ, hComp⟩, _⟩ := hQ
-    letI : IsKilling k J := hJ
-    change IsCompl (derivedSeries k 𝔤 1) (center k 𝔤)
-    rw [reductiveDerived_eq_killingComplement J hComp]
-    exact hComp
-  have hCenter : Subgroup.center (D →ₐ[k] k) = ⊥ :=
-    derivedAdjointPoint_center_eq_bot V.matrix V.comul V.counit hV hSplit b s c hCoord hPoint hHopf
-  have hKer : (hopfInvariantDerivationsMap hHopf.bialgHom).ker = center k 𝔤 :=
-    derivedAdjointLieKernel_eq_center V.matrix V.comul V.counit hSplit s c hCoord hHopf
+  letI : FiniteDimensional k 𝔰 := FiniteDimensional.of_injective 𝔰.toSubmodule.subtype Subtype.val_injective
+  obtain ⟨_, V, hV⟩ := FiniteHopfMatrix.exists_generating (k := k) (H := Q.base)
+  let b := Module.finBasis k (HopfCotangent k Q.base)
+  let s := Module.finBasis k 𝔰
+  obtain ⟨hKilling, hSplit⟩ := Q.derived_isKilling_and_isCompl hQ
+  letI : IsKilling k 𝔰 := hKilling
+  obtain ⟨M, D, ringD, hopfD, domD, ftD, i, hi, hKer, hCenter, hRange, hRestriction⟩ :=
+    exists_relativeDerivedAdjointLift_withModel V hV b s hSplit
+  letI : CommRing D := ringD
+  letI : HopfAlgebra k D := hopfD
+  letI : Group (D →ₐ[k] k) := hopfPointGroup
+  letI : IsDomain D := domD
+  letI : Algebra.FiniteType k D := ftD
+  let j := Q.projection.comp i
   let i₀ := e.symm (1 : C)
   let add := MonoidHom.inr C (Multiplicative k)
   have hRel (p : H →ₐ[k] k) : F ⟨p, 1⟩ = (polynomialDeckPoint i₀ 0 p).comp chart.toAlgHom :=
@@ -111,13 +208,10 @@ theorem exists_actualAbsoluteReductiveAdjointQuotient
     exact (hRel p).symm
   obtain ⟨B, hB, hBPoint, hBOne, hBMul⟩ := exists_absoluteDeckBialgConjugations r hSurj φ F hR
   obtain ⟨R, hRho, hROne, hRMul⟩ := exists_reductiveDeckBialgAction Q hQ B hBOne hBMul
-  let i := hHopf.bialgHom
-  have hi : Injective i := Subtype.val_injective
-  letI : Algebra.FiniteType k D := (D.fg_iff_finiteType).mp (Subalgebra.fg_def.mpr
-    ⟨_, (Set.finite_range _).union (Set.finite_range _), rfl⟩)
-  obtain ⟨S, hS, hSOne, hSMul⟩ := exists_deckPullbackFactor i hi R hROne hRMul
-    (fun c' => exists_derivedAdjointBialgRestriction V.matrix V.comul V.counit hV b s c hPoint hHopf
-      (R c') (bijective_hopfDeck_differential R hROne hRMul c'))
+  have hKD := derivedAdjointLie_isKilling i hi hSplit hKer
+  have hUnits := constantUnits_of_perfectHopfLie (derivedAdjointLie_is_perfect i hi hSplit hKer)
+  obtain ⟨S, hS⟩ := exists_deckBialgPullbackFactor i hi ⟨R, hROne, hRMul⟩
+    (fun c' => hRestriction (R c') (bijective_hopfDeck_differential R hROne hRMul c'))
   have hEqual (t : k) : B (1, Multiplicative.ofAdd t) = B₀ t := by
     have hAbs : ((Polynomial.aeval t).comp (absoluteDeckAdditiveRestriction chart.symm i₀)) =
         F (SemidirectProduct.inr (φ := φ) (1, Multiplicative.ofAdd t)) := by
@@ -149,36 +243,39 @@ theorem exists_actualAbsoluteReductiveAdjointQuotient
     (fun t => (bijective_hopfDeck_differential R hROne hRMul (1, Multiplicative.ofAdd t)).surjective)
     p hp₀ hDiff
   let d := p.comp (i : D →ₐ[k] Q.base)
+  have hLift := hopfPointRestriction_surjective_of_injective i hi
   have hInner (a : Multiplicative k) (u : D →ₐ[k] k) :
-      u.comp (S (1, a) : D →ₐ[k] D) = MulAut.conj ((Polynomial.aeval a.toAdd).comp d) u := by
-    obtain ⟨v, rfl⟩ := hopfPointRestriction_surjective_of_injective i hi u
-    rw [AlgHom.comp_assoc, show (i : D →ₐ[k] Q.base).comp (S (1, a) : D →ₐ[k] D) =
-      (R (1, a) : Q.base →ₐ[k] Q.base).comp (i : D →ₐ[k] Q.base) from
-      congrArg (fun g : D →ₐc[k] Q.base => (g : D →ₐ[k] Q.base)) (hS (1, a)),
-      ← AlgHom.comp_assoc]
-    exact hInnerQ a.toAdd v
+      u.comp (S.map (1, a) : D →ₐ[k] D) = MulAut.conj ((Polynomial.aeval a.toAdd).comp d) u :=
+    adjointDeck_innerOnQuotient i (R (1, a)) (S.map (1, a)) (hS (1, a)) hLift
+      ((Polynomial.aeval a.toAdd).comp d) (hInnerQ a.toAdd) u
   have hdMul (t u : k) : hopfPointMul ((Polynomial.aeval t).comp d) ((Polynomial.aeval u).comp d) =
-      (Polynomial.aeval (t + u)).comp d := by
-    letI : Group (Q.base →ₐ[k] k) := hopfPointGroup
-    let iP := hopfPointPrecompose (A := k) i
-    change iP ((Polynomial.aeval t).comp p) * iP ((Polynomial.aeval u).comp p) =
-      iP ((Polynomial.aeval (t + u)).comp p)
-    rw [← map_mul]
-    exact congrArg iP (hpMul t u)
-  have hJ : Injective j := Q.projection_injective.comp hi
+      (Polynomial.aeval (t + u)).comp d :=
+    adjointDeck_mulOnQuotient i ((Polynomial.aeval t).comp p) ((Polynomial.aeval u).comp p)
+      ((Polynomial.aeval (t + u)).comp p) (hpMul t u)
   have hSPoint (c' : C) (a : Multiplicative k) (x : H →ₐ[k] k) :
-      (φ (c', a) x).comp (j : D →ₐ[k] H) = (x.comp (j : D →ₐ[k] H)).comp (S (c', a) : D →ₐ[k] D) := by
-    have hSq : (B (c', a)).comp j = j.comp (S (c', a)) := by
-      change (B (c', a)).comp (Q.projection.comp i) = (Q.projection.comp i).comp (S (c', a))
-      rw [← BialgHom.comp_assoc, ← hRho, BialgHom.comp_assoc, ← hS, BialgHom.comp_assoc]
-    rw [← hBPoint, AlgHom.comp_assoc, AlgHom.comp_assoc]
-    exact congrArg (fun g : D →ₐc[k] H => x.comp (g : D →ₐ[k] H)) hSq
-  obtain ⟨θ, I, f, l, hθ, hf, hf₀, hl, hlOne, hlMul, hlComp⟩ :=
-    exists_absoluteFiniteQuotient_of_adjointDeck e chart φ F hF j hJ S hSOne hSMul
-      hSPoint d hd₀ hdMul hInner hCenter (fun z hz => exists_algHom_ne_zero_of_finiteType hz)
-      (scalarPoints_separate_polynomialDeckChart chart)
-  refine ⟨d, fun c' => S (c', 1), θ, I, f, l, hθ, hSOne, ?_, hf, hf₀, hl, hlOne, hlMul, hlComp⟩
-  intro c c'
-  simpa only [Prod.mk_mul_mk, one_mul] using hSMul (c, 1) (c', 1)
+      (φ (c', a) x).comp (j : D →ₐ[k] H) = (x.comp (j : D →ₐ[k] H)).comp (S.map (c', a) : D →ₐ[k] D) :=
+    adjointDeck_applyCompatible Q.projection i (B (c', a)) (R (c', a)) (S.map (c', a))
+      (hRho (c', a)) (hS (c', a)) x (φ (c', a) x) (hBPoint (c', a) x)
+  have forQuotient := absoluteReductiveAdjointQuotient_of_points (D := D) e chart φ F hF Q
+  have forAdjointAlgebra := forQuotient hKD hUnits
+  have hLiteral : HasLiteralDerivedAdjointCoordinates i := ⟨Module.finrank k 𝔰, M, hRange⟩
+  have forInclusion := forAdjointAlgebra i hi hKer hLiteral
+  have forDeckAction := forInclusion S
+  have forScalarPoints := forDeckAction hSPoint
+  have forMultiplier := forScalarPoints d hd₀ hdMul
+  have forInnerAction := forMultiplier hInner
+  have hQuotient := forInnerAction hCenter
+  exact hQuotient
+
+/-- The arithmetic quotient with its original marked deck interface. -/
+theorem exists_actualAbsoluteReductiveAdjointQuotient
+    (Q : UnitriangularKernelQuotient k H) (hQ : Q.HasReductiveMatrixData)
+    (e : σ ≃ C) (chart : G ≃ₐ[k] (σ → H[X]))
+    (φ : C × Multiplicative k →* MulAut (H →ₐ[k] k))
+    (F : ((H →ₐ[k] k) ⋊[φ] (C × Multiplicative k)) ≃* (G →ₐ[k] k))
+    (hF : ∀ p c a, F ⟨p, (c, a)⟩ = (polynomialDeckPoint (e.symm c) a.toAdd p).comp chart.toAlgHom)
+    (U : FiniteHopfMatrix k G ι) (hU : U.Generates) :
+    AbsoluteReductiveAdjointQuotientData e chart φ F Q := by
+  exact (exists_actualAbsoluteReductiveAdjointQuotient_withLiteralAdjoint Q hQ e chart φ F hF U hU).forget
 
 end EValuesFactorization
