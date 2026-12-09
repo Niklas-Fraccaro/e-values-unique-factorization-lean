@@ -40,7 +40,7 @@ set_option maxRecDepth 4096 in
 include hi hStep hCover in
 /-- The embeddings into the right tensor factor are compatible with the
 Hopf maps on the actual finite character kernels. -/
-theorem exists_numericalCharacterKernelHopfTower
+theorem exists_markedNumericalCharacterKernelHopfTower
     (coverV : ∀ a : k₀, ∃ n, a ∈ V n)
     (jB : B →ₐ[k₀] A) (hjB : ev.comp jB = exponentialAlgebra.val) :
     letI : Algebra B A := jB.toRingHom.toAlgebra
@@ -53,9 +53,11 @@ theorem exists_numericalCharacterKernelHopfTower
         (∀ n, (e (n + 1)).comp (g n) = e n) ∧
         (∀ n x, e n (Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal (b n)) x) =
           Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal f) (j n x)) ∧
-        Nonempty ((B ⊗[k₀] C) ≃ₐ[B] A) := by
+        ∃ E : (B ⊗[k₀] C) ≃ₐ[B] A,
+          ∀ n, (E.toAlgHom.comp (Algebra.TensorProduct.map (AlgHom.id B B)
+            (e n : Q n →ₐ[k₀] C))).range = Algebra.adjoin B (Set.range (j n)) := by
   letI : Algebra B A := jB.toRingHom.toAlgebra
-  obtain ⟨f, S, hC, _, hAll, hStages, hEquiv, hf⟩ :=
+  obtain ⟨f, S, hC, _, hAll, hStages, E, hImage, hf⟩ :=
     exists_numericalCharacterKernelStages_with_phase_maps ev hev i hi j hj hStep hCover classify coverV jB hjB
   let C := A ⧸ hopfKernelIdeal f
   letI : HopfAlgebra k₀ C := (hopfKernelIdeal_isHopf f).quotientHopf
@@ -78,7 +80,7 @@ theorem exists_numericalCharacterKernelHopfTower
       (hev.comp (hj n)) (hev.comp (hj (n + 1))) (i n) (hEvalStep n)
   let g (n : ℕ) : Q n →ₐc[k₀] Q (n + 1) :=
     hopfKernelMap (b n) (b (n + 1)) (i n) (d n) (hSquare n)
-  refine ⟨f, e, g, hC, ?_, ?_, ?_, he, hEquiv⟩
+  refine ⟨f, e, g, hC, ?_, ?_, ?_, he, E, fun n => hImage n (e n) (he n)⟩
   · intro n x y h
     rw [hEmbed, hEmbed] at h
     exact (φ n).injective (Subtype.ext h)
@@ -94,6 +96,30 @@ theorem exists_numericalCharacterKernelHopfTower
     rw [show g n (Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal (b n)) x) =
       Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal (b (n + 1))) (i n x) from rfl, he, he]
     exact congrArg (Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal f)) (DFunLike.congr_fun (hStep n) x)
+
+set_option maxHeartbeats 2200000 in
+set_option synthInstance.maxHeartbeats 120000 in
+set_option maxRecDepth 4096 in
+include hi hStep hCover in
+/-- The unmarked consequences of the numerical character-kernel construction. -/
+theorem exists_numericalCharacterKernelHopfTower
+    (coverV : ∀ a : k₀, ∃ n, a ∈ V n)
+    (jB : B →ₐ[k₀] A) (hjB : ev.comp jB = exponentialAlgebra.val) :
+    letI : Algebra B A := jB.toRingHom.toAlgebra
+    ∃ f : K k₀ →ₐc[k₀] A,
+      let C := A ⧸ hopfKernelIdeal f
+      letI : HopfAlgebra k₀ C := (hopfKernelIdeal_isHopf f).quotientHopf
+      letI : ∀ n, HopfAlgebra k₀ (Q n) := fun n => (hopfKernelIdeal_isHopf (b n)).quotientHopf
+      ∃ (e : ∀ n, Q n →ₐc[k₀] C) (g : ∀ n, Q n →ₐc[k₀] Q (n + 1)),
+        IsDomain C ∧ (∀ n, Injective (e n)) ∧ (∀ x : C, ∃ n y, e n y = x) ∧
+        (∀ n, (e (n + 1)).comp (g n) = e n) ∧
+        (∀ n x, e n (Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal (b n)) x) =
+          Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal f) (j n x)) ∧
+        Nonempty ((B ⊗[k₀] C) ≃ₐ[B] A) := by
+  letI : Algebra B A := jB.toRingHom.toAlgebra
+  obtain ⟨f, e, g, hDom, hInj, hAll, hComp, hMark, E, _⟩ :=
+    exists_markedNumericalCharacterKernelHopfTower ev hev i hi j hj hStep hCover classify coverV jB hjB
+  exact ⟨f, e, g, hDom, hInj, hAll, hComp, hMark, ⟨E⟩⟩
 
 end
 

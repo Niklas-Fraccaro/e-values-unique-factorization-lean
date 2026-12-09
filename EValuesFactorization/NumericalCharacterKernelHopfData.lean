@@ -26,7 +26,8 @@ set_option maxHeartbeats 1800000 in
 /-- The marked finite character kernels give an exhaustive system of Hopf
 embeddings. Every map respecting the evaluations is compatible with those embeddings. -/
 def HasNumericalCharacterKernelHopfTower
-    (A : Type) [CommRing A] [Algebra B A] (ev : ∀ n, H n →ₐ[k₀] ℂ)
+    (A : Type) [CommRing A] [Algebra B A] (j : ∀ n, H n → A)
+    (ev : ∀ n, H n →ₐ[k₀] ℂ)
     (hev : ∀ n, Injective (ev n))
     (classify : ∀ n (u : (H n)ˣ), IsAlgebraicScalarExp (ev n (u : H n))) : Prop :=
   let b := fun n => numericalCharacterGroupBialgHom (ev n) (classify n) (hev n)
@@ -42,7 +43,9 @@ def HasNumericalCharacterKernelHopfTower
         (∀ n m (v : H n →ₐc[k₀] H m) (hv : (ev m).comp (v : H n →ₐ[k₀] H m) = ev n),
           (e m).comp (numericalCharacterKernelTransition (ev n) (ev m) (hev n) (hev m)
             (classify n) (classify m) v hv) = e n) ∧
-        Nonempty ((B ⊗[k₀] C) ≃ₐ[B] A)
+        ∃ E : (B ⊗[k₀] C) ≃ₐ[B] A,
+          ∀ n, (E.toAlgHom.comp (Algebra.TensorProduct.map (AlgHom.id B B)
+            (e n : Q n →ₐ[k₀] C))).range = Algebra.adjoin B (Set.range (j n))
 
 set_option maxHeartbeats 1300000 in
 theorem hasNumericalCharacterKernelHopfTower_of_stageEmbeddings
@@ -58,7 +61,8 @@ theorem hasNumericalCharacterKernelHopfTower_of_stageEmbeddings
       (ev.comp (j n : H n →ₐ[k₀] A)) (classify n))
     (jB : B →ₐ[k₀] A) (hjB : ev.comp jB = exponentialAlgebra.val) :
     letI : Algebra B A := jB.toRingHom.toAlgebra
-    HasNumericalCharacterKernelHopfTower A (fun n => ev.comp (j n : H n →ₐ[k₀] A))
+    HasNumericalCharacterKernelHopfTower A (fun n => j n)
+      (fun n => ev.comp (j n : H n →ₐ[k₀] A))
       (fun n => hev.comp (hj n)) classify := by
   letI : Algebra B A := jB.toRingHom.toAlgebra
   let evₙ := fun n => ev.comp (j n : H n →ₐ[k₀] A)
@@ -66,7 +70,7 @@ theorem hasNumericalCharacterKernelHopfTower_of_stageEmbeddings
   let Q := fun n => H n ⧸ hopfKernelIdeal (b n)
   letI : ∀ n, HopfAlgebra k₀ (Q n) := fun n => (hopfKernelIdeal_isHopf (b n)).quotientHopf
   obtain ⟨f, e, g, hDom, hInj, hCofinal, hComp, hMark, hTensor⟩ :=
-    exists_numericalCharacterKernelHopfTower ev hev i hi j hj hStep hCover classify phase jB hjB
+    exists_markedNumericalCharacterKernelHopfTower ev hev i hi j hj hStep hCover classify phase jB hjB
   let C := A ⧸ hopfKernelIdeal f
   letI : HopfAlgebra k₀ C := (hopfKernelIdeal_isHopf f).quotientHopf
   refine ⟨C, inferInstance, inferInstance, e, g, hDom, hInj, hCofinal, hComp, ?_, hTensor⟩

@@ -34,7 +34,7 @@ set_option maxHeartbeats 2300000 in
 /-- The marked semisimple fibers, their universal covers, and the polynomial
 coordinates all come from the same algebraic model of the numerical ring. -/
 def HasNumericalCharacterSemisimplePolynomialTower
-    (A : Type) [CommRing A] [Algebra B A] (n₀ : ℕ)
+    (A : Type) [CommRing A] [Algebra B A] (j : ∀ n, H n → A) (n₀ : ℕ)
     (Marked : ∀ n m, n ≤ m → (H n →ₐc[k₀] H m) → Prop) : Prop :=
   letI : ∀ n, HopfAlgebra k₀ (K n) := fun n => (hopfKernelIdeal_isHopf (b n)).quotientHopf
   ∃ (C : Type) (ring : CommRing C),
@@ -43,7 +43,9 @@ def HasNumericalCharacterSemisimplePolynomialTower
       letI : HopfAlgebra k₀ C := hopf
       ∃ (e : ∀ n, K n →ₐc[k₀] C) (X : ∀ n, MarkedSemisimpleStageData b Marked n),
         IsDomain C ∧ (∀ n, Injective (e n)) ∧ (∀ x : C, ∃ n y, e n y = x) ∧
-        Nonempty ((B ⊗[k₀] C) ≃ₐ[B] A) ∧
+        ∃ chart : (B ⊗[k₀] C) ≃ₐ[B] A,
+        (∀ n, (chart.toAlgHom.comp (Algebra.TensorProduct.map (AlgHom.id B B)
+          (e n : K n →ₐ[k₀] C))).range = Algebra.adjoin B (Set.range (j n))) ∧
         letI : ∀ n, HopfAlgebra k₀ (X n).semisimple := fun n => (X n).semisimpleHopf
         letI : ∀ n, CommRing (X n).adjoint := fun n => (X n).adjointRing
         letI : ∀ n, HopfAlgebra k₀ (X n).adjoint := fun n => (X n).adjointHopf
@@ -64,7 +66,8 @@ def HasNumericalCharacterSemisimplePolynomialTower
             (∀ {n m : ℕ} (h : n ≤ m), Injective (t h) ∧ Injective (p h) ∧
               (a h).comp (X n).adjointToSemisimple = (X m).adjointToSemisimple.comp (t h) ∧
               (p h).comp (X n).covering = (X m).covering.comp (t h) ∧
-              (p h).comp (q n) = (q m).comp (a h) ∧ (f m).comp (p h) = f n) ∧
+              (p h).comp (q n) = (q m).comp (a h) ∧ (f m).comp (p h) = f n ∧
+              (X n).HasAdjointTransition (X m) (t h)) ∧
             ∃ (d : ℕ) (J : Type) (E : (R ⊗[k₀] MvPolynomial (Fin d ⊕ J) k₀) ≃ₐ[k₀] C),
               (∀ x : R, E (x ⊗ₜ[k₀] (1 : MvPolynomial (Fin d ⊕ J) k₀)) = (x : C)) ∧
               (∀ x : Fin d, E ((1 : R) ⊗ₜ[k₀] MvPolynomial.X (.inl x)) ∈
@@ -77,14 +80,14 @@ theorem HasNumericalCharacterKernelHopfTower.semisimplePolynomialTower
     [∀ n, IsDomain (H n)] [∀ n, Algebra.FiniteType k₀ (H n)]
     {A : Type} [CommRing A] [Algebra B A] (n₀ : ℕ)
     (Marked : ∀ n m, n ≤ m → (H n →ₐc[k₀] H m) → Prop)
-    (hTower : HasNumericalCharacterKernelHopfTower A ev hev cl)
+    {j : ∀ n, H n → A} (hTower : HasNumericalCharacterKernelHopfTower A j ev hev cl)
     (v : ∀ {n m : ℕ}, n ≤ m → H n →ₐc[k₀] H m)
     (hv : ∀ {n m : ℕ} (h : n ≤ m), (ev m).comp (v h : H n →ₐ[k₀] H m) = ev n)
     (hMarked : ∀ {n m : ℕ} (h : n ≤ m) (t : H n →ₐc[k₀] H m), Marked n m h t → t = v h)
     (hX : ∀ n, IsDomain (K n) → Nonempty (MarkedSemisimpleStageData b Marked n)) :
-    HasNumericalCharacterSemisimplePolynomialTower ev hev cl A n₀ Marked := by
+    HasNumericalCharacterSemisimplePolynomialTower ev hev cl A j n₀ Marked := by
   letI : ∀ n, HopfAlgebra k₀ (K n) := fun n => (hopfKernelIdeal_isHopf (b n)).quotientHopf
-  obtain ⟨C, ring, hopf, e, _, hDom, he, hAll, _, hEval, hTensor⟩ := hTower
+  obtain ⟨C, ring, hopf, e, _, hDom, he, hAll, _, hEval, chart, hImage⟩ := hTower
   letI : CommRing C := ring
   letI : HopfAlgebra k₀ C := hopf
   letI : IsDomain C := hDom
@@ -105,7 +108,7 @@ theorem HasNumericalCharacterKernelHopfTower.semisimplePolynomialTower
   have hPoly := exists_polynomialTensor_of_markedSemisimpleStages X n₀ e
     (fun n => hopfKernelMap (b n) (b (n + 1)) (v n.le_succ) (d n.le_succ) (hb n.le_succ))
     (fun n => a n.le_succ) he hAll (fun n => hComp n.le_succ) (fun n => hKernel n.le_succ)
-  exact ⟨C, ring, hopf, e, X, hDom, he, hAll, hTensor, hR, @a, @t, q, @p, f,
+  exact ⟨C, ring, hopf, e, X, hDom, he, hAll, chart, hImage, hR, @a, @t, q, @p, f,
     hCovers, hAllR, hExact, @hTransition, hPoly⟩
 
 end

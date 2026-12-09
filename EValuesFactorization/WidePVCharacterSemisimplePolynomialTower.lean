@@ -47,19 +47,30 @@ def HasWidePVCharacterSemisimplePolynomialTower
     (cl : ∀ n (u : (Hₙ n)ˣ), IsAlgebraicScalarExp (ev n (u : Hₙ n))),
     (∀ n, ev n = widePVActualNumericalEmbedding (P n) (p n)) ∧
     (∀ n, (p (n + 1)).comp (Subalgebra.inclusion (wideStageValues_mono (hV n.le_succ))) = p n) ∧
-    HasNumericalCharacterSemisimplePolynomialTower ev hev cl A n₀
-      (fun n m h t => IsWidePVNumericalTransition (P n) (P m) (hV h) t)
+    ∃ j : ∀ n, Hₙ n → A,
+      (∀ n x, (j n x : ℂ) = ev n x) ∧
+      HasNumericalCharacterSemisimplePolynomialTower ev hev cl A j n₀
+        (fun n m h t => IsWidePVNumericalTransition (P n) (P m) (hV h) t)
 
 set_option maxHeartbeats 3600000 in
 /-- Use the actual numerical embeddings to identify the marked arithmetic
-comparisons, then form both factors on their common character-kernel union. -/
-theorem HasWidePVCharacterKernelHopfTower.semisimplePolynomialTower
-    (A : Subalgebra k₀ ℂ) (hB : B ≤ A) (hV : Monotone Vₙ) (n₀ : ℕ)
+comparisons at every designated stage of a single tower. -/
+theorem HasWidePVCharacterKernelHopfTower.markedSemisimplePolynomialTowers
+    (A : Subalgebra k₀ ℂ) (hB : B ≤ A) (hV : Monotone Vₙ)
     (hTower : HasWidePVCharacterKernelHopfTower F P A hB hV)
     (hStage : ∀ n, HasFactorialAdjointCoverRealization F P hV n) :
-    HasWidePVCharacterSemisimplePolynomialTower F P A hB hV n₀ := by
+    letI : Algebra B A := (Subalgebra.inclusion hB).toRingHom.toAlgebra
+    ∃ (p : ∀ n, Dₙ n →ₐ[k₀] k₀) (ev : ∀ n, Hₙ n →ₐ[k₀] ℂ)
+      (hev : ∀ n, Injective (ev n))
+      (cl : ∀ n (u : (Hₙ n)ˣ), IsAlgebraicScalarExp (ev n (u : Hₙ n)))
+      (j : ∀ n, Hₙ n → A),
+      (∀ n, ev n = widePVActualNumericalEmbedding (P n) (p n)) ∧
+      (∀ n, (p (n + 1)).comp (Subalgebra.inclusion (wideStageValues_mono (hV n.le_succ))) = p n) ∧
+      (∀ n x, (j n x : ℂ) = ev n x) ∧ (∀ x : A, ∃ n y, j n y = x) ∧
+      ∀ n₀, HasNumericalCharacterSemisimplePolynomialTower ev hev cl A j n₀
+        (fun n m h t => IsWidePVNumericalTransition (P n) (P m) (hV h) t) := by
   letI : Algebra B A := (Subalgebra.inclusion hB).toRingHom.toAlgebra
-  obtain ⟨p, ev, hev, cl, i, he, hp, hStep, hKernel⟩ := hTower
+  obtain ⟨p, ev, hev, cl, i, he, hp, hStep, j, hj, hAll, hKernel⟩ := hTower
   let marked (n m : ℕ) (h : n ≤ m) (t : Hₙ n →ₐc[k₀] Hₙ m) : Prop :=
     IsWidePVNumericalTransition (P n) (P m) (hV h) t
   let v (n m : ℕ) (h : n ≤ m) : Hₙ n →ₐc[k₀] Hₙ m :=
@@ -73,10 +84,22 @@ theorem HasWidePVCharacterKernelHopfTower.semisimplePolynomialTower
         (fun a x => DFunLike.congr_fun (he a) x) h t ht
     exact BialgHom.ext fun x => hev m
       ((DFunLike.congr_fun htEval x).trans (DFunLike.congr_fun (hv n m h) x).symm)
-  refine ⟨p, ev, hev, cl, he, hp, ?_⟩
+  refine ⟨p, ev, hev, cl, j, he, hp, hj, hAll, ?_⟩
+  intro n₀
   exact HasNumericalCharacterKernelHopfTower.semisimplePolynomialTower ev hev cl n₀
     marked hKernel (fun {n m} h => v n m h) (fun {n m} h => hv n m h) @hMark
     (fun n hDomain => nonempty_widePVSemisimpleCharacterStage F P ev hev cl (hStage n) hDomain)
+
+set_option maxHeartbeats 2300000 in
+/-- Form both factors over the common character-kernel union with a chosen stage. -/
+theorem HasWidePVCharacterKernelHopfTower.semisimplePolynomialTower
+    (A : Subalgebra k₀ ℂ) (hB : B ≤ A) (hV : Monotone Vₙ) (n₀ : ℕ)
+    (hTower : HasWidePVCharacterKernelHopfTower F P A hB hV)
+    (hStage : ∀ n, HasFactorialAdjointCoverRealization F P hV n) :
+    HasWidePVCharacterSemisimplePolynomialTower F P A hB hV n₀ := by
+  obtain ⟨p, ev, hev, cl, j, he, hp, hj, _, hCoordinates⟩ :=
+    HasWidePVCharacterKernelHopfTower.markedSemisimplePolynomialTowers F P A hB hV hTower hStage
+  exact ⟨p, ev, hev, cl, he, hp, j, hj, hCoordinates n₀⟩
 
 set_option maxHeartbeats 2300000 in
 /-- An actual value ring admits one original arithmetic tower for both

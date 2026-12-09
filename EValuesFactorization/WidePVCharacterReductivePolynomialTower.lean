@@ -53,7 +53,7 @@ theorem HasWidePVCharacterKernelHopfTower.reductivePolynomialTower
     (h : HasWidePVCharacterKernelHopfTower F P A hB hV) :
     HasWidePVCharacterReductivePolynomialTower F P A hB hV n₀ := by
   letI : Algebra B A := (Subalgebra.inclusion hB).toRingHom.toAlgebra
-  obtain ⟨p, ev, hev, classify, _, he, hp, _, hTower⟩ := h
+  obtain ⟨p, ev, hev, classify, _, he, hp, _, _, _, _, hTower⟩ := h
   exact ⟨p, ev, hev, classify, he, hp,
     HasNumericalCharacterKernelHopfTower.reductivePolynomialTower A ev hev classify n₀ hTower⟩
 

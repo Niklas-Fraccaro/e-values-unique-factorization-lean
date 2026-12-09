@@ -6,7 +6,7 @@ unit formalizations.
 
 ## Proof status
 
-The full statements of Theorems 2, 9 and 12 are open. [Audit](EValuesFactorization/Audit.lean)
+[Audit](EValuesFactorization/Audit.lean)
 lists the checked declarations and verifies their axiom dependencies. Lean
 checks each theorem with the hypotheses in its declaration.
 
@@ -15,14 +15,13 @@ checks each theorem with the hypotheses in its declaration.
 | Exponential coefficient ring | [Group-algebra identification](EValuesFactorization/ExponentialIndependence.lean), [Ritt factorization](EValuesFactorization/RittLaurent.lean), and [squarefreeness of $e-1$](EValuesFactorization/ExponentialSquarefree.lean). |
 | Theorem 2 | Ordinary [strict](EValuesFactorization/StrictValueEvaluation.lean) and [broad](EValuesFactorization/ValueEvaluation.lean) specialization. The [localized units](EValuesFactorization/ValueFactorizationFromLocalization.lean) are the nonzero scalars in both classes. Mixed factorization and primality follow from factoriality of the scalar localizations. The [finite transition criterion](EValuesFactorization/TensorStageTransitionFactorial.lean) reduces this to factorial product stages and integral tensor complements at finite transitions. [Nonfactoriality argument](EValuesFactorization/NonFactorial.lean) from the descending exponential divisors. |
 | Propositions 3 and 5 | [Cofinal strict and broad PV stages](EValuesFactorization/ActualValueAlgebras.lean), [compatible marked charts](EValuesFactorization/WidePVCoherentTower.lean), and a [Hopf algebra on the numerical union](EValuesFactorization/WidePVNumericalHopfLimit.lean) that preserves its original complex evaluation. [Characters with prescribed phases](EValuesFactorization/WidePVActualCharacterPhases.lean) give the [tensor splitting of both value rings](EValuesFactorization/WidePVCharacterTensor.lean) over the exponential coefficient algebra. The compatible finite base changes are open. |
-| Theorem 9 | [Tame analytic and formal sections](EValuesFactorization/TameTorsorTaylorSection.lean) and [Fourier coefficient recovery](EValuesFactorization/FourierCoefficientRecovery.lean) for the finite abelian cover step. |
+| Theorem 9 | The actual strict and broad value rings decompose over the exponential coefficient algebra into polynomial coordinates and the finite-support tensor product of simply connected almost simple coordinate rings. At a solvable stage the marked variables generate the embedded stage, and the remaining coordinates give the tensor decomposition over that stage. [Structure theorem](EValuesFactorization/ActualValueRingStructure.lean) |
 | Theorem 12 | [Horizontal height-one primes](EValuesFactorization/HorizontalPrimes.lean), [normalization and ramification in directed systems](EValuesFactorization/Ramification.lean), and [finite étale descent](EValuesFactorization/EtaleStageDescent.lean). [Divisor transitions](EValuesFactorization/SplitTensorDivisorTransitions.lean) for split factorial Laurent and geometric stages. [Kummer quotients](EValuesFactorization/FractionPowerQuotients.lean) for rational function fields over algebraically closed fields. |
 | Lemma 16 | The value of the strict logarithmic integral at one is [transcendental over the fraction field of the exponential coefficient algebra](EValuesFactorization/LogIntegralValues.lean). |
 
-The main remaining inputs are the arithmetic coefficient estimates for the
-Fourier systems, the simply connected covers for the actual stages,
-factoriality of the scalar localizations, and the geometric purity and finite
-étale classification used in Theorem 12.
+The remaining inputs for Theorem 12 include geometric purity and finite étale
+classification.
+[Implementation plan and feasibility checks](docs/Lean-Restimplementierungsplan.md).
 
 [Compatible detecting tori](EValuesFactorization/DetectingTorusTower.lean) in the
 original affine groups preserve full character restriction along the tower.

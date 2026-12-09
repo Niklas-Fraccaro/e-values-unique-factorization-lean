@@ -60,10 +60,10 @@ set_option maxHeartbeats 2200000 in
 kernels, and assemble their unipotent kernels into the polynomial factor. -/
 theorem HasNumericalCharacterKernelHopfTower.reductivePolynomialTower
     [∀ n, Algebra.FiniteType k₀ (H n)] (n₀ : ℕ)
-    (h : HasNumericalCharacterKernelHopfTower A ev hev classify) :
+    {j : ∀ n, H n → A} (h : HasNumericalCharacterKernelHopfTower A j ev hev classify) :
     HasNumericalCharacterReductivePolynomialTower A ev hev classify n₀ := by
   letI : ∀ n, HopfAlgebra k₀ (K n) := fun n => (hopfKernelIdeal_isHopf (b n)).quotientHopf
-  obtain ⟨C, ring, hopf, e, g, hDom, hInj, hCofinal, hComp, hMark, hTensor⟩ := h
+  obtain ⟨C, ring, hopf, e, g, hDom, hInj, hCofinal, hComp, hMark, E, _⟩ := h
   letI : CommRing C := ring
   letI : HopfAlgebra k₀ C := hopf
   letI : IsDomain C := hDom
@@ -79,7 +79,7 @@ theorem HasNumericalCharacterKernelHopfTower.reductivePolynomialTower
       (e (n + 1) : K (n + 1) →ₐ[k₀] C).comp (g n : K n →ₐ[k₀] K (n + 1)) =
         (e n : K n →ₐ[k₀] C) :=
     congrArg (fun f : K n →ₐc[k₀] C => (f : K n →ₐ[k₀] C)) (hComp n)
-  exact ⟨C, ring, hopf, e, g, Q, hDom, hInj, hCofinal, hComp, hQ, hTransition, hMark, hTensor,
+  exact ⟨C, ring, hopf, e, g, Q, hDom, hInj, hCofinal, hComp, hQ, hTransition, hMark, ⟨E⟩,
     UnitriangularKernelQuotient.exists_polynomialTensor_of_dominant_reductive_tower
       g (fun n => (e n : K n →ₐ[k₀] C)) hInj hCofinal hAlgComp Q hTransition n₀⟩
 

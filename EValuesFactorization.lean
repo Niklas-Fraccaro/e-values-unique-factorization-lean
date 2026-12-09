@@ -727,3 +727,4 @@ import EValuesFactorization.UniversalCharacterStageData
 import EValuesFactorization.MarkedSemisimpleCoverTower
 import EValuesFactorization.MarkedSemisimplePolynomialTower
 import EValuesFactorization.EmbeddedTensorFactorStages
+import EValuesFactorization.ActualValueRingStructure

@@ -15,7 +15,10 @@ variable {k ι : Type*} [CommRing k] [Fintype ι] [DecidableEq ι]
 
 local notation "Rest[" j "]" => {i : ι // i ≠ j}
 local notation "T" => (⨂[k] i, A i)
-local notation "T'[" j "]" => (⨂[k] i : Rest[j], A i.val)
+
+private abbrev remainingTensor (j : ι) := ⨂[k] i : Rest[j], A i.val
+
+local notation "T'[" j "]" => remainingTensor (k := k) (A := A) j
 
 private def splitFactor (j i : ι) : A i →ₐ[k] A j ⊗[k] T'[j] :=
   if h : i = j then by
@@ -25,10 +28,12 @@ private def splitFactor (j i : ι) : A i →ₐ[k] A j ⊗[k] T'[j] :=
     Algebra.TensorProduct.includeRight.comp
       (PiTensorProduct.singleAlgHom (R := k) (A := fun r : Rest[j] => A r.val) ⟨i, h⟩)
 
+omit [Fintype ι] in
 private theorem splitFactor_same (j : ι) :
     splitFactor (k := k) (A := A) j j = Algebra.TensorProduct.includeLeft := by
   simp [splitFactor]
 
+omit [Fintype ι] in
 private theorem splitFactor_other (j : ι) (i : Rest[j]) :
     splitFactor (k := k) (A := A) j i.val =
       Algebra.TensorProduct.includeRight.comp
@@ -36,13 +41,17 @@ private theorem splitFactor_other (j : ι) (i : Rest[j]) :
   rcases i with ⟨i, hi⟩
   simp [splitFactor, hi]
 
-set_option maxHeartbeats 1300000 in
+set_option maxHeartbeats 2800000 in
 /-- The finite tensor product splits into the chosen factor and the
 tensor product of the remaining factors. -/
 def finiteTensorFactorSplit (j : ι) : T ≃ₐ[k] A j ⊗[k] T'[j] := by
   let l := PiTensorProduct.singleAlgHom (R := k) (A := A) j
-  let r : T'[j] →ₐ[k] T :=
-    finiteTensorLift fun i : Rest[j] => PiTensorProduct.singleAlgHom (R := k) (A := A) i.val
+  let rightFactor (i : Rest[j]) : A i.val →ₐ[k] T :=
+    PiTensorProduct.singleAlgHom (R := k) (A := A) i.val
+  let r : T'[j] →ₐ[k] T := finiteTensorLift rightFactor
+  have hr (i : Rest[j]) (a : A i.val) :
+      r (PiTensorProduct.singleAlgHom (R := k) (A := fun z : Rest[j] => A z.val) i a) = rightFactor i a :=
+    finiteTensorLift_single rightFactor i a
   let f : T →ₐ[k] A j ⊗[k] T'[j] := finiteTensorLift (splitFactor j)
   let g : A j ⊗[k] T'[j] →ₐ[k] T := Algebra.TensorProduct.productMap l r
   let L : A j →ₐ[k] A j ⊗[k] T'[j] := Algebra.TensorProduct.includeLeft
@@ -68,10 +77,11 @@ def finiteTensorFactorSplit (j : ι) : T ≃ₐ[k] A j ⊗[k] T'[j] := by
     apply AlgHom.ext
     intro a
     change f (r (PiTensorProduct.singleAlgHom j' a)) = R (PiTensorProduct.singleAlgHom j' a)
-    rw [show r (PiTensorProduct.singleAlgHom j' a) = PiTensorProduct.singleAlgHom j'.val a from
-      finiteTensorLift_single _ _ _]
-    exact (finiteTensorLift_single (splitFactor j) j'.val a).trans
-      (AlgHom.congr_fun (splitFactor_other j j') a)
+    rw [hr]
+    change finiteTensorLift (splitFactor (k := k) (A := A) j)
+      (PiTensorProduct.singleAlgHom (R := k) (A := A) j'.val a) = _
+    exact (finiteTensorLift_single (splitFactor (k := k) (A := A) j) j'.val a).trans
+      (AlgHom.congr_fun (splitFactor_other (k := k) (A := A) j j') a)
   refine AlgEquiv.ofAlgHom f g ?_ ?_
   · apply Algebra.TensorProduct.ext
     · change (f.comp g).comp L = (AlgHom.id _ _).comp L
@@ -90,25 +100,31 @@ def finiteTensorFactorSplit (j : ι) : T ≃ₐ[k] A j ⊗[k] T'[j] := by
       rw [splitFactor_same]
       exact AlgHom.congr_fun hgL a
     · let j' : Rest[j] := ⟨i, h⟩
-      have he := AlgHom.congr_fun (splitFactor_other (A := A) j j') a
-      change splitFactor j i a = R (PiTensorProduct.singleAlgHom j' a) at he
+      have he := AlgHom.congr_fun (splitFactor_other (k := k) (A := A) j j') a
+      change splitFactor (k := k) (A := A) j i a =
+        R (PiTensorProduct.singleAlgHom (R := k) (A := fun z : Rest[j] => A z.val) j' a) at he
       rw [he]
-      exact (AlgHom.congr_fun hgR _).trans (finiteTensorLift_single _ _ _)
+      exact (AlgHom.congr_fun hgR
+        (PiTensorProduct.singleAlgHom (R := k) (A := fun i : Rest[j] => A i.val) j' a)).trans (hr j' a)
 
+set_option maxHeartbeats 650000 in
 @[simp]
 theorem finiteTensorFactorSplit_same (j : ι) (a : A j) :
-    finiteTensorFactorSplit (A := A) j (PiTensorProduct.singleAlgHom j a) =
+    finiteTensorFactorSplit (k := k) (A := A) j (PiTensorProduct.singleAlgHom (R := k) (A := A) j a) =
       (Algebra.TensorProduct.includeLeft : A j →ₐ[k] A j ⊗[k] T'[j]) a := by
-  change finiteTensorLift (splitFactor j) (PiTensorProduct.singleAlgHom j a) = _
-  rw [finiteTensorLift_single, splitFactor_same]
+  change finiteTensorLift (splitFactor (k := k) (A := A) j)
+    (PiTensorProduct.singleAlgHom (R := k) (A := A) j a) = _
+  rw [finiteTensorLift_single, splitFactor_same (k := k) (A := A)]
 
+set_option maxHeartbeats 650000 in
 @[simp]
 theorem finiteTensorFactorSplit_other (j : ι) (i : Rest[j]) (a : A i.val) :
-    finiteTensorFactorSplit (A := A) j (PiTensorProduct.singleAlgHom i.val a) =
+    finiteTensorFactorSplit (k := k) (A := A) j (PiTensorProduct.singleAlgHom (R := k) (A := A) i.val a) =
       (Algebra.TensorProduct.includeRight : T'[j] →ₐ[k] A j ⊗[k] T'[j])
-        (PiTensorProduct.singleAlgHom i a) := by
-  change finiteTensorLift (splitFactor j) (PiTensorProduct.singleAlgHom i.val a) = _
-  rw [finiteTensorLift_single, splitFactor_other]
+        (PiTensorProduct.singleAlgHom (R := k) (A := fun z : Rest[j] => A z.val) i a) := by
+  change finiteTensorLift (splitFactor (k := k) (A := A) j)
+    (PiTensorProduct.singleAlgHom (R := k) (A := A) i.val a) = _
+  rw [finiteTensorLift_single, splitFactor_other (k := k) (A := A) j i]
   rfl
 
 /-- Splitting off a factor commutes with the algebra map determined by
@@ -116,14 +132,14 @@ the original family of factor maps. -/
 theorem finiteTensorLift_factorSplit {D : Type*} [CommRing D] [Algebra k D]
     (f : ∀ i, A i →ₐ[k] D) (j : ι) :
     (Algebra.TensorProduct.productMap (f j) (finiteTensorLift fun i : Rest[j] => f i.val)).comp
-        (finiteTensorFactorSplit j).toAlgHom = finiteTensorLift f := by
+        (finiteTensorFactorSplit (k := k) (A := A) j).toAlgHom = finiteTensorLift f := by
   apply PiTensorProduct.algHom_ext
   intro i
   apply AlgHom.ext
   intro a
   change (Algebra.TensorProduct.productMap (f j) (finiteTensorLift fun i : Rest[j] => f i.val))
-      (finiteTensorFactorSplit j (PiTensorProduct.singleAlgHom i a)) =
-    finiteTensorLift f (PiTensorProduct.singleAlgHom i a)
+      (finiteTensorFactorSplit (k := k) (A := A) j (PiTensorProduct.singleAlgHom (R := k) (A := A) i a)) =
+    finiteTensorLift f (PiTensorProduct.singleAlgHom (R := k) (A := A) i a)
   classical
   rw [finiteTensorLift_single]
   by_cases h : i = j
@@ -132,13 +148,13 @@ theorem finiteTensorLift_factorSplit {D : Type*} [CommRing D] [Algebra k D]
     change f j a * (finiteTensorLift fun i : Rest[j] => f i.val) 1 = f j a
     rw [map_one, mul_one]
   · let i' : Rest[j] := ⟨i, h⟩
-    have he := finiteTensorFactorSplit_other (A := A) j i' a
-    change finiteTensorFactorSplit j (PiTensorProduct.singleAlgHom i a) =
+    have he := finiteTensorFactorSplit_other (k := k) (A := A) j i' a
+    change finiteTensorFactorSplit (k := k) (A := A) j (PiTensorProduct.singleAlgHom (R := k) (A := A) i a) =
       (Algebra.TensorProduct.includeRight : T'[j] →ₐ[k] A j ⊗[k] T'[j])
-        (PiTensorProduct.singleAlgHom i' a) at he
+        (PiTensorProduct.singleAlgHom (R := k) (A := fun z : Rest[j] => A z.val) i' a) at he
     rw [he]
     change f j 1 * (finiteTensorLift fun i : Rest[j] => f i.val)
-      (PiTensorProduct.singleAlgHom i' a) = f i a
+      (PiTensorProduct.singleAlgHom (R := k) (A := fun z : Rest[j] => A z.val) i' a) = f i a
     rw [map_one, one_mul, finiteTensorLift_single]
 
 end

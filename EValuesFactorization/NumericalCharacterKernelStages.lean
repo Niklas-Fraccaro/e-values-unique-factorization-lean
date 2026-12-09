@@ -1,6 +1,7 @@
 import EValuesFactorization.CharacterBaseChangedStages
 import EValuesFactorization.CharacterKernelTransitionInjective
 import EValuesFactorization.GeometricIntegrality
+import EValuesFactorization.MarkedCharacterTensorStage
 import EValuesFactorization.NumericalCharacterStageEmbedding
 import EValuesFactorization.NumericalCharacterTensor
 
@@ -58,8 +59,13 @@ theorem exists_numericalCharacterKernelStages_with_phase_maps
         ∃ e : Cₙ n ≃ₐ[k₀] S n, ∀ x : H n,
           (e (Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal (b n)) x) : C) =
             Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal f) (j n x)) ∧
-      Nonempty ((B ⊗[k₀] C) ≃ₐ[B] A) ∧
-      (∀ n, f.comp (M (V n).subtype) = (j n).comp (b n)) := by
+      ∃ E : (B ⊗[k₀] C) ≃ₐ[B] A,
+        (∀ n (l : Cₙ n →ₐ[k₀] C),
+          (∀ x : H n, l (Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal (b n)) x) =
+            Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal f) (j n x)) →
+          (E.toAlgHom.comp (Algebra.TensorProduct.map (AlgHom.id B B) l)).range =
+            Algebra.adjoin B (Set.range (j n))) ∧
+        (∀ n, f.comp (M (V n).subtype) = (j n).comp (b n)) := by
   letI : Algebra B A := jB.toRingHom.toAlgebra
   obtain ⟨f, r, hrf, hRange, hStage⟩ :=
     exists_numericalCharacterHopfSection_with_stages ev hev i hi j hj hStep hCover classify coverV
@@ -73,7 +79,15 @@ theorem exists_numericalCharacterKernelStages_with_phase_maps
   let e : K k₀ ≃ₐ[k₀] B :=
     (AlgEquiv.ofInjective g (hev.comp hf)).trans (Subalgebra.equivOfEq _ _ hRange)
   have he (q : K k₀) : jB (e q) = f q := hev (DFunLike.congr_fun hjB (e q))
-  obtain ⟨E⟩ := tensor_of_rebasedHopfRetraction f r₀ hrf₀ e jB he
+  let s : A →ₐ[k₀] B := e.toAlgHom.comp r₀
+  have hs : s.comp (f : K k₀ →ₐ[k₀] A) = e.toAlgHom := by
+    change (e.toAlgHom.comp r₀).comp (f : K k₀ →ₐ[k₀] A) = e.toAlgHom
+    rw [AlgHom.comp_assoc, hrf₀, AlgHom.comp_id]
+  have hsSurj : Surjective (s.comp (f : K k₀ →ₐ[k₀] A)) := hs.symm ▸ e.surjective
+  have hsCoe : jB.comp (s.comp (f : K k₀ →ₐ[k₀] A)) = (f : K k₀ →ₐ[k₀] A) := by
+    rw [hs]
+    exact AlgHom.ext he
+  let E : (B ⊗[k₀] C) ≃ₐ[B] A := splitHopfTensorOfSurjectiveSection f s jB hsSurj hsCoe
   have hDomain : IsDomain C :=
     isDomain_of_tensorDecomposition_right (k := k₀) (C := C) E
   let d (n : ℕ) := M (V n).subtype
@@ -87,7 +101,29 @@ theorem exists_numericalCharacterKernelStages_with_phase_maps
     hopfKernelTransition_injective_of_stageTensorMultiplication (d n) (b n) f (j n) (h n)
       r₀ hrf₀ (hMul n)
   let S (n : ℕ) := (κ n).range
-  refine ⟨f, S, hDomain, ?_, ?_, ?_, ⟨E⟩, hStage⟩
+  have hStageImage (n : ℕ) (l : Cₙ n →ₐ[k₀] C)
+      (hl : ∀ x : H n, l (Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal (b n)) x) =
+        Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal f) (j n x)) :
+      (E.toAlgHom.comp (Algebra.TensorProduct.map (AlgHom.id B B) l)).range =
+        Algebra.adjoin B (Set.range (j n)) := by
+    have hlκ : l = κ n := by
+      apply AlgHom.ext
+      intro z
+      obtain ⟨x, rfl⟩ := Ideal.Quotient.mkₐ_surjective k₀ (hopfKernelIdeal (b n)) z
+      exact hl x
+    subst l
+    obtain ⟨En, hEn⟩ := exists_markedCharacterStageTensorEquiv f s jB hsSurj hsCoe
+      (b n) (j n) (κ n) (AlgHom.ext fun _ => rfl) (hκ n)
+    change (E.toAlgHom.comp (Algebra.TensorProduct.map (AlgHom.id B B) (κ n))).range = _
+    rw [← hEn]
+    ext y
+    constructor
+    · rintro ⟨z, rfl⟩
+      exact (En z).property
+    · intro hy
+      obtain ⟨z, hz⟩ := En.surjective ⟨y, hy⟩
+      exact ⟨z, congrArg Subtype.val hz⟩
+  refine ⟨f, S, hDomain, ?_, ?_, ?_, E, hStageImage, hStage⟩
   · intro n m hnm z
     rintro ⟨x, rfl⟩
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mkₐ_surjective k₀ (hopfKernelIdeal (b n)) x
@@ -148,9 +184,9 @@ theorem exists_numericalCharacterKernelStages
           (e (Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal (b n)) x) : C) =
             Ideal.Quotient.mkₐ k₀ (hopfKernelIdeal f) (j n x)) ∧
       Nonempty ((B ⊗[k₀] C) ≃ₐ[B] A) := by
-  obtain ⟨f, S, hC, hMono, hAll, hStages, hEquiv, _⟩ :=
+  obtain ⟨f, S, hC, hMono, hAll, hStages, E, _, _⟩ :=
     exists_numericalCharacterKernelStages_with_phase_maps ev hev i hi j hj hStep hCover classify coverV jB hjB
-  exact ⟨f, S, hC, hMono, hAll, hStages, hEquiv⟩
+  exact ⟨f, S, hC, hMono, hAll, hStages, ⟨E⟩⟩
 
 end
 

@@ -70,7 +70,8 @@ theorem exists_cofinalCovers_of_markedSemisimpleStages
           ∀ {n m : ℕ} (h : n ≤ m), Injective (t h) ∧ Injective (p h) ∧
             (a h).comp (X n).adjointToSemisimple = (X m).adjointToSemisimple.comp (t h) ∧
             (p h).comp (X n).covering = (X m).covering.comp (t h) ∧
-            (p h).comp (q n) = (q m).comp (a h) ∧ (f m).comp (p h) = f n := by
+            (p h).comp (q n) = (q m).comp (a h) ∧ (f m).comp (p h) = f n ∧
+            (X n).HasAdjointTransition (X m) (t h) := by
   letI : ∀ n, HopfAlgebra k (K n) := fun n => (hopfKernelIdeal_isHopf (b n)).quotientHopf
   let S := fun n => (X n).semisimple
   letI : ∀ n, HopfAlgebra k (S n) := fun n => (X n).semisimpleHopf
@@ -116,7 +117,8 @@ theorem exists_cofinalCovers_of_markedSemisimpleStages
         (∀ n, hR.bialgHom.comp ((f n).comp (q n)) = (e n).comp (g n)) ∧
         ∀ {n m : ℕ} (h : n ≤ m), Injective (t h) ∧ Injective (p h) ∧
           (a h).comp (i n) = (i m).comp (t h) ∧ (p h).comp (j n) = (j m).comp (t h) ∧
-          (p h).comp (q n) = (q m).comp (a h) ∧ (f m).comp (p h) = f n
+          (p h).comp (q n) = (q m).comp (a h) ∧ (f m).comp (p h) = f n ∧
+          (X n).HasAdjointTransition (X m) (t h)
   intro e he hEval
   letI (n : ℕ) : IsDomain (K n) :=
     Function.Injective.isDomain (e n : K n →ₐ[k] C) (he n)
@@ -205,7 +207,8 @@ theorem exists_cofinalCovers_of_markedSemisimpleStages
     rw [hSame n]
     exact (hl n).2
   · intro n m h
-    exact ⟨ht n m h, (hp h).1, hAdjS h, (hp h).2.1, (hp h).2.2, hStep h⟩
+    exact ⟨ht n m h, (hp h).1, hAdjS h, (hp h).2.1, (hp h).2.2, hStep h,
+      r n m h, hInjR n m h, hAdj n m h⟩
 
 end
 

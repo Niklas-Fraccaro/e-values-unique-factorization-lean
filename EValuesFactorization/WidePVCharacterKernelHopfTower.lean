@@ -50,7 +50,10 @@ def HasWidePVCharacterKernelHopfTower
     (∀ n, ev n = widePVActualNumericalEmbedding (P n) (p n)) ∧
     (∀ n, (p (n + 1)).comp (Subalgebra.inclusion (wideStageValues_mono (hV n.le_succ))) = p n) ∧
     (∀ n, (ev (n + 1)).comp (i n : Hₙ n →ₐ[k₀] Hₙ (n + 1)) = ev n) ∧
-    HasNumericalCharacterKernelHopfTower A ev hev classify
+    ∃ j : ∀ n, Hₙ n → A,
+      (∀ n x, (j n x : ℂ) = ev n x) ∧
+      (∀ x : A, ∃ n y, j n y = x) ∧
+      HasNumericalCharacterKernelHopfTower A j ev hev classify
 
 set_option maxHeartbeats 6000000 in
 /-- Construct the original numerical points and the injective Hopf tower of
@@ -95,7 +98,8 @@ theorem exists_widePVCharacterKernelHopfTower
   have hOriginalStep (n : ℕ) :
       (evₙ (n + 1)).comp (i n : Hₙ n →ₐ[k₀] Hₙ (n + 1)) = evₙ n :=
     AlgHom.ext fun x => congrArg ev (DFunLike.congr_fun (hStep n) x)
-  exact ⟨p, evₙ, fun n => hev.comp (hj n), classify, i, he, hp, hOriginalStep,
+  exact ⟨p, evₙ, fun n => hev.comp (hj n), classify, i, he, hp, hOriginalStep, (fun n => j n),
+    (fun n x => (hVal (j n x)).symm), hAll,
     hasNumericalCharacterKernelHopfTower_of_stageEmbeddings (H := fun n => ↥(Hₙ n))
       ev hev i hi j hj hStep hAll classify hPhase jB hjB⟩
 

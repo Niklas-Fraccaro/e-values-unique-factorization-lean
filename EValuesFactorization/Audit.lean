@@ -398,7 +398,7 @@ run_cmd do
     ``isIntegrallyClosed_adjoinRoot_unit_radical,
     ``isIntegral_iff_exists_subring_stage,
     ``height_under_le_of_hasGoingDown,
-    ``HeightOneRamificationTransition.comap_mem_heightOneRamificationPrimes_of_flat_tensor,
+    ``comap_mem_heightOneRamificationPrimes_of_flat_tensor,
     ``heightOneRamificationSystem,
     ``exists_heightOne_pair_of_ramification_section,
     ``exists_stage_without_heightOne_ramification_of_no_limit_pair,
@@ -1891,7 +1891,21 @@ run_cmd do
     ``strictLocalizedValues_factorial,
     ``wideLocalizedValues_factorial,
     ``strict_factorization,
-    ``wide_factorization]
+    ``wide_factorization,
+    ``exists_markedCharacterStageTensorEquiv,
+    ``exists_markedNumericalCharacterKernelHopfTower,
+    ``hopfLie_isSolvable_of_pointGroup_isSolvable,
+    ``DerivedAdjointMatrixImage.exists_literalAdjointFactorCharts,
+    ``exists_finiteHopfProductProjections,
+    ``finiteTensorLift_bijective_of_coverLifts,
+    ``exists_finiteProductIso_of_universalFiniteHopfCovers,
+    ``exists_universalCoverFactorTransition,
+    ``EmbeddedFactor.isFiniteSupportTensor,
+    ``IsFiniteSupportTensor.existsUnique_lift,
+    ``exists_semisimpleTensorCoordinates_of_markedCovers,
+    ``ValueRingStructure.relativeChart,
+    ``strict_valueRingStructure,
+    ``wide_valueRingStructure]
   let env ← getEnv
   let mut state : CollectAxioms.State := {}
   for endpoint in endpoints do

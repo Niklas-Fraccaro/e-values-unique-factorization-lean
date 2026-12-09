@@ -1,6 +1,7 @@
 import EValuesFactorization.ActualSemisimpleCoverTransition
 import EValuesFactorization.CompatibleReductiveQuotientTower
 import EValuesFactorization.LiteralDerivedAdjointCoordinates
+import EValuesFactorization.SolvableCharacterFiber
 import Mathlib.Algebra.Lie.Killing
 
 /-! Data retained from the arithmetic realization at one character stage. -/
@@ -39,6 +40,10 @@ structure MarkedSemisimpleStageData (n : ℕ) where
     adjoint →ₐc[k] reductive.base
   adjointInjective : letI := adjointRing; letI := adjointHopf; letI := reductive.isHopf.hopfAlgebra
     Injective adjointInclusion
+  adjointLieKernel : letI := adjointRing; letI := adjointHopf
+    letI := reductive.isHopf.hopfAlgebra
+    (hopfInvariantDerivationsMap adjointInclusion).ker =
+      center k (hopfInvariantDerivations k reductive.base)
   literalAdjoint : letI := adjointRing; letI := adjointHopf; letI := reductive.isHopf.hopfAlgebra
     HasLiteralDerivedAdjointCoordinates adjointInclusion
   semisimpleDomain : letI := reductive.isHopf.hopfAlgebra
@@ -115,6 +120,31 @@ abbrev adjointToSemisimple :
   letI := X.semisimpleHopf
   letI := X.reductive.isHopf.hopfAlgebra
   (hopfKernelIdeal_isHopf X.character).quotientBialgHom.comp X.adjointInclusion
+
+/-- The adjoint transition is induced by the original reductive coordinate map. -/
+def HasAdjointTransition {m : ℕ} (Y : MarkedSemisimpleStageData b Marked m)
+    (t : letI := X.adjointRing; letI := X.adjointHopf
+         letI := Y.adjointRing; letI := Y.adjointHopf; X.adjoint →ₐc[k] Y.adjoint) : Prop :=
+  letI := X.adjointRing
+  letI := X.adjointHopf
+  letI := Y.adjointRing
+  letI := Y.adjointHopf
+  letI := X.reductive.isHopf.hopfAlgebra
+  letI := Y.reductive.isHopf.hopfAlgebra
+  ∃ r : X.reductive.base →ₐc[k] Y.reductive.base,
+    Injective r ∧ Y.adjointInclusion.comp t = r.comp X.adjointInclusion
+
+/-- On a marked solvable stage the semisimple coordinates are precisely the scalars. -/
+theorem semisimple_scalar_of_solvable [IsDomain (H n)] [Algebra.FiniteType k (H n)]
+    [IsSolvable (hopfInvariantDerivations k (H n))] :
+    Surjective (algebraMap k X.semisimple) := by
+  letI : CommRing X.adjoint := X.adjointRing
+  letI : HopfAlgebra k X.adjoint := X.adjointHopf
+  letI : IsDomain X.adjoint := X.adjointDomain
+  letI : Algebra.FiniteType k X.adjoint := X.adjointFiniteType
+  exact X.reductive.surjective_algebraMap_of_solvable_characterFiber X.reductiveData
+    X.adjointInclusion X.adjointInjective X.adjointLieKernel X.character
+    X.semisimpleDomain X.semisimpleFiniteType X.adjointFiberInjective X.adjointFiberFinite
 
 end MarkedSemisimpleStageData
 

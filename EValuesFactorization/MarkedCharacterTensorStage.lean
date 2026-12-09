@@ -1,4 +1,6 @@
-import EValuesFactorization.CharacterBaseChangedStages
+import EValuesFactorization.SplitHopfTensor
+import EValuesFactorization.StageTensorMultiplication
+import WideE.HopfRestriction
 
 /-! One split chart on the full algebra induces the exact scalar-extended
 chart on every marked character stage. -/
@@ -10,7 +12,7 @@ noncomputable section
 open Function WideE
 open scoped TensorProduct
 
-variable {k Q A B : Type*} [CommRing k] [CommRing Q] [CommRing A] [CommRing B]
+variable {k Q A B : Type*} [Field k] [CommRing Q] [CommRing A] [CommRing B]
   [HopfAlgebra k Q] [HopfAlgebra k A] [Algebra k B]
 
 private def scalarBaseChangeEquiv
@@ -42,7 +44,10 @@ private def scalarBaseChangeEquiv
       obtain ⟨q, rfl⟩ := hd b
       refine ⟨f q * a, ?_⟩
       change (1 : B) ⊗ₜ[Q] (algebraMap Q A q * a) = algebraMap Q B q ⊗ₜ[Q] a
-      simpa only [Algebra.smul_def, mul_one] using (TensorProduct.smul_tmul q (1 : B) a).symm
+      have hBalance : (q • (1 : B)) ⊗ₜ[Q] a = (1 : B) ⊗ₜ[Q] (q • a) :=
+        TensorProduct.smul_tmul q (1 : B) a
+      rw [Algebra.smul_def q (1 : B), mul_one, Algebra.smul_def q a] at hBalance
+      exact hBalance.symm
   refine AlgEquiv.ofBijective μ ⟨?_, fun a => ⟨_, hμ a⟩⟩
   intro x y he
   obtain ⟨a, rfl⟩ := hRight x
@@ -67,18 +72,25 @@ variable (f : Q →ₐc[k] A) (s : A →ₐ[k] B) (c : B →ₐ[k] A)
 
 /-- Use the given global section and coefficient inclusion for the
 split tensor chart on the whole coordinate algebra. -/
-def splitHopfTensorOfSurjectiveSection :
+def splitHopfTensorOfSurjectiveSection (f : Q →ₐc[k] A) (s : A →ₐ[k] B) (c : B →ₐ[k] A)
+    (hs : Surjective (s.comp (f : Q →ₐ[k] A)))
+    (hc : c.comp (s.comp (f : Q →ₐ[k] A)) = (f : Q →ₐ[k] A)) :
     letI : Algebra B A := c.toRingHom.toAlgebra
     (B ⊗[k] (A ⧸ hopfKernelIdeal f)) ≃ₐ[B] A := by
   letI : Algebra B A := c.toRingHom.toAlgebra
-  exact (splitHopfTensor f s).symm.trans
-    (scalarBaseChangeEquiv (f : Q →ₐ[k] A) (s.comp (f : Q →ₐ[k] A)) c hs hc)
+  letI : Algebra Q A := (f : Q →ₐ[k] A).toRingHom.toAlgebra
+  letI : Algebra Q B := (s.comp (f : Q →ₐ[k] A)).toRingHom.toAlgebra
+  let e : B ⊗[Q] A ≃ₐ[B] A :=
+    scalarBaseChangeEquiv (f : Q →ₐ[k] A) (s.comp (f : Q →ₐ[k] A)) c hs hc
+  exact (splitHopfTensor f s).symm.trans e
 
 theorem splitHopfTensorOfSurjectiveSection_apply_right (a : A) :
+    letI : Algebra B A := c.toRingHom.toAlgebra
     letI : Algebra Q A := (f : Q →ₐ[k] A).toRingHom.toAlgebra
     letI : Algebra Q B := (s.comp (f : Q →ₐ[k] A)).toRingHom.toAlgebra
     splitHopfTensorOfSurjectiveSection f s c hs hc
       (splitHopfTensor f s ((1 : B) ⊗ₜ[Q] a)) = a := by
+  letI : Algebra B A := c.toRingHom.toAlgebra
   letI : Algebra Q A := (f : Q →ₐ[k] A).toRingHom.toAlgebra
   letI : Algebra Q B := (s.comp (f : Q →ₐ[k] A)).toRingHom.toAlgebra
   rw [splitHopfTensorOfSurjectiveSection, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply,
