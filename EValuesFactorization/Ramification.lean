@@ -8,6 +8,7 @@ import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Ideal.Height
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
 
 /-! Algebraic steps in §§10 and 12. The geometric construction of the tower of
 height-one primes, local rings and valuations supplies the hypotheses. -/
@@ -80,14 +81,14 @@ theorem irreducible_map_of_reduced_uniformizer_quotient {R S : Type*}
     have hassoc : Associated (f π) τ := ⟨u, by rw [hu, ← hs]⟩
     exact hassoc.symm.irreducible hτ
 
-/-- A union of ascending DVR subrings with a common uniformizer is a DVR. -/
-theorem isDiscreteValuationRing_of_stable_uniformizer {R : Type*} [CommRing R] [IsDomain R]
+/-- A common uniformizer of ascending DVR subrings is a uniformizer in the union,
+and every nonzero element of the union is associated to one of its powers. -/
+theorem irreducible_and_associated_pow_of_stable_uniformizer {R : Type*} [CommRing R] [IsDomain R]
     (A : ℕ → Subring R) (hA : Monotone A) (cover : ∀ x : R, ∃ i, x ∈ A i)
     (dvr : ∀ i, IsDiscreteValuationRing (A i)) (π : R)
     (memπ : ∀ i, π ∈ A i) (irreducibleπ : ∀ i, Irreducible (⟨π, memπ i⟩ : A i)) :
-    IsDiscreteValuationRing R := by
-  apply IsDiscreteValuationRing.ofHasUnitMulPowIrreducibleFactorization
-  refine ⟨π, ⟨?_, ?_⟩, ?_⟩
+    Irreducible π ∧ ∀ {x : R}, x ≠ 0 → ∃ n : ℕ, Associated (π ^ n) x := by
+  refine ⟨⟨?_, ?_⟩, ?_⟩
   · intro hu
     obtain ⟨b, hb⟩ := hu.exists_right_inv
     obtain ⟨i, hi⟩ := cover b
@@ -109,6 +110,15 @@ theorem isDiscreteValuationRing_of_stable_uniformizer {R : Type*} [CommRing R] [
     have hx' : x' ≠ 0 := fun eq => hx (congrArg Subtype.val eq)
     obtain ⟨n, hn⟩ := IsDiscreteValuationRing.associated_pow_irreducible hx' (irreducibleπ i)
     exact ⟨n, by simpa only [map_pow] using hn.symm.map (A i).subtype⟩
+
+/-- A union of ascending DVR subrings with a common uniformizer is a DVR. -/
+theorem isDiscreteValuationRing_of_stable_uniformizer {R : Type*} [CommRing R] [IsDomain R]
+    (A : ℕ → Subring R) (hA : Monotone A) (cover : ∀ x : R, ∃ i, x ∈ A i)
+    (dvr : ∀ i, IsDiscreteValuationRing (A i)) (π : R)
+    (memπ : ∀ i, π ∈ A i) (irreducibleπ : ∀ i, Irreducible (⟨π, memπ i⟩ : A i)) :
+    IsDiscreteValuationRing R :=
+  IsDiscreteValuationRing.ofHasUnitMulPowIrreducibleFactorization
+    ⟨π, irreducible_and_associated_pow_of_stable_uniformizer A hA cover dvr π memπ irreducibleπ⟩
 
 /-- Compatible prime ideals in ascending subrings give a prime of the union
 with the prescribed contractions. -/
@@ -189,7 +199,8 @@ private theorem eq_limit_prime_of_nonzero_prime_le {R : Type*} [CommRing R]
   rw [contraction k, ← heq] at hy'
   exact hy'
 
-private theorem height_eq_one_iff_minimal_nonzero {R : Type*} [CommRing R] [IsDomain R]
+/-- A height-one prime in a domain is a minimal nonzero prime. -/
+theorem height_eq_one_iff_minimal_nonzero {R : Type*} [CommRing R] [IsDomain R]
     (P : Ideal R) [P.IsPrime] : P.height = 1 ↔
       P ≠ ⊥ ∧ ∀ (Q : Ideal R), Q.IsPrime → Q ≤ P → Q ≠ ⊥ → Q = P := by
   letI : (⊥ : Ideal R).IsPrime := Ideal.bot_prime
@@ -225,6 +236,90 @@ private theorem height_eq_one_iff_minimal_nonzero {R : Type*} [CommRing R] [IsDo
       rw [hz, zero_add]
     · simpa only [hbot, zero_add] using
         Ideal.primeHeight_add_one_le_of_lt (bot_lt_iff_ne_bot.mpr hne)
+
+section FactorialPrimes
+
+variable {R : Type*} [CommRing R] [IsDomain R] [UniqueFactorizationMonoid R]
+
+/-- A nonzero element of a prime ideal has a prime divisor in that ideal. -/
+theorem exists_prime_dvd_mem {P : Ideal R} (hP : P.IsPrime) {x : R} (hx : x ∈ P) (hx₀ : x ≠ 0) :
+    ∃ p : R, Prime p ∧ p ∣ x ∧ p ∈ P := by
+  obtain ⟨s, hs, ha⟩ := UniqueFactorizationMonoid.exists_prime_factors x hx₀
+  have hprod : s.prod ∈ P := P.mem_of_dvd ha.symm.dvd hx
+  obtain ⟨p, hp, hpP⟩ := (hP.multiset_prod_mem_iff_exists_mem s).mp hprod
+  exact ⟨p, hs p hp, (Multiset.dvd_prod hp).trans ha.dvd, hpP⟩
+
+/-- In a factorial domain, a prime element generates a height-one prime ideal. -/
+theorem height_span_singleton_of_prime {p : R} (hp : Prime p) : (Ideal.span {p}).height = 1 := by
+  letI : (Ideal.span ({p} : Set R)).IsPrime := (Ideal.span_singleton_prime hp.ne_zero).mpr hp
+  apply (height_eq_one_iff_minimal_nonzero (Ideal.span {p})).mpr
+  refine ⟨fun h => hp.ne_zero (Ideal.span_singleton_eq_bot.mp h), fun Q hQ hle hQ₀ => ?_⟩
+  obtain ⟨x, hx, hx₀⟩ := Q.ne_bot_iff.mp hQ₀
+  obtain ⟨q, hq, _, hqQ⟩ := exists_prime_dvd_mem hQ hx hx₀
+  have hd : p ∣ q := Ideal.mem_span_singleton.mp (hle hqQ)
+  have ha : Associated p q := hp.associated_of_dvd hq hd
+  exact le_antisymm hle ((Ideal.span_singleton_le_iff_mem Q).mpr (Q.mem_of_dvd ha.symm.dvd hqQ))
+
+/-- A height-one prime ideal of a factorial domain has a prime generator. -/
+theorem exists_prime_span_singleton_of_height_one (P : Ideal R) [P.IsPrime] (hP : P.height = 1) :
+    ∃ p : R, Prime p ∧ Ideal.span {p} = P := by
+  obtain ⟨hP₀, hmin⟩ := (height_eq_one_iff_minimal_nonzero P).mp hP
+  obtain ⟨x, hx, hx₀⟩ := P.ne_bot_iff.mp hP₀
+  obtain ⟨p, hp, _, hpP⟩ := exists_prime_dvd_mem inferInstance hx hx₀
+  exact ⟨p, hp, hmin _ ((Ideal.span_singleton_prime hp.ne_zero).mpr hp)
+    ((Ideal.span_singleton_le_iff_mem P).mpr hpP) (fun h => hp.ne_zero (Ideal.span_singleton_eq_bot.mp h))⟩
+
+private theorem comap_span_singleton_of_split {S : Type*} [CommRing S] [IsDomain S]
+    (f : R →+* S)
+    (hcommon : ∀ {p r : R} {q : S}, Irreducible p → Irreducible r → Irreducible q →
+      q ∣ f p → q ∣ f r → Associated p r)
+    {p : R} (hp : Prime p) {q : S} (hq : Prime q) (hqp : q ∣ f p) :
+    (Ideal.span {q}).comap f = Ideal.span {p} := by
+  let Q : Ideal S := Ideal.span {q}
+  letI : Q.IsPrime := (Ideal.span_singleton_prime hq.ne_zero).mpr hq
+  apply le_antisymm
+  · intro x hx
+    by_cases hx₀ : x = 0
+    · subst x
+      exact (Ideal.span {p}).zero_mem
+    · obtain ⟨r, hr, hrx, hrQ⟩ := exists_prime_dvd_mem (Ideal.comap_isPrime f Q) hx hx₀
+      have hqr : q ∣ f r := Ideal.mem_span_singleton.mp hrQ
+      exact Ideal.mem_span_singleton.mpr ((hcommon hp.irreducible hr.irreducible hq.irreducible hqp hqr).dvd.trans hrx)
+  · exact (Ideal.span_singleton_le_iff_mem (Q.comap f)).mpr (Ideal.mem_span_singleton.mpr hqp)
+
+/-- A factorial transition that preserves nonunits and separates the prime
+supports of distinct lower prime classes extends every height-one prime. -/
+theorem exists_height_one_prime_over_of_split {S : Type*} [CommRing S] [IsDomain S]
+    [UniqueFactorizationMonoid S] (f : R →+* S) (hf : Function.Injective f)
+    (hunit : ∀ p : R, Irreducible p → ¬ IsUnit (f p))
+    (hcommon : ∀ {p r : R} {q : S}, Irreducible p → Irreducible r → Irreducible q →
+      q ∣ f p → q ∣ f r → Associated p r)
+    (P : Ideal R) [P.IsPrime] (hp : P.height = 1) :
+    ∃ Q : Ideal S, Q.IsPrime ∧ Q.height = 1 ∧ Q.comap f = P := by
+  obtain ⟨p, hprime, rfl⟩ := exists_prime_span_singleton_of_height_one P hp
+  have hp₀ : f p ≠ 0 := fun h => hprime.ne_zero (hf (h.trans f.map_zero.symm))
+  obtain ⟨q, hq, hqp⟩ := WfDvdMonoid.exists_irreducible_factor (hunit p hprime.irreducible) hp₀
+  have hqPrime := UniqueFactorizationMonoid.irreducible_iff_prime.mp hq
+  exact ⟨Ideal.span {q}, (Ideal.span_singleton_prime hq.ne_zero).mpr hqPrime,
+    height_span_singleton_of_prime hqPrime, comap_span_singleton_of_split f hcommon hprime hqPrime hqp⟩
+
+/-- In a split factorial transition, the height-one extension can be chosen
+inside any specified upper prime whose contraction contains the lower prime. -/
+theorem exists_height_one_prime_over_of_split_le {S : Type*} [CommRing S] [IsDomain S]
+    [UniqueFactorizationMonoid S] (f : R →+* S) (hf : Function.Injective f)
+    (hcommon : ∀ {p r : R} {q : S}, Irreducible p → Irreducible r → Irreducible q →
+      q ∣ f p → q ∣ f r → Associated p r)
+    (P : Ideal R) [P.IsPrime] (hp : P.height = 1) (I : Ideal S) [I.IsPrime] (hle : P ≤ I.comap f) :
+    ∃ Q : Ideal S, Q.IsPrime ∧ Q.height = 1 ∧ Q ≤ I ∧ Q.comap f = P := by
+  obtain ⟨p, hprime, rfl⟩ := exists_prime_span_singleton_of_height_one P hp
+  have hp₀ : f p ≠ 0 := fun h => hprime.ne_zero (hf (h.trans f.map_zero.symm))
+  obtain ⟨q, hq, hqp, hqI⟩ := exists_prime_dvd_mem (show I.IsPrime from inferInstance)
+    (hle (Ideal.subset_span (by simp))) hp₀
+  exact ⟨Ideal.span {q}, (Ideal.span_singleton_prime hq.ne_zero).mpr hq,
+    height_span_singleton_of_prime hq, (Ideal.span_singleton_le_iff_mem I).mpr hqI,
+    comap_span_singleton_of_split f hcommon hprime hq hqp⟩
+
+end FactorialPrimes
 
 /-- A compatible branch of height-one primes produces a height-one prime in
 the union, with all the prescribed contractions. -/

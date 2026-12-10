@@ -1,4 +1,5 @@
 import EValuesFactorization.Ramification
+import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.RingTheory.KrullDimension.Basic
 import Mathlib.RingTheory.Unramified.LocalRing
@@ -9,10 +10,10 @@ namespace EValuesFactorization
 
 open IsLocalRing
 
-/-- Every height-one localization of a Noetherian normal domain is a DVR. -/
-theorem isDVR_at_height_one {R : Type*} [CommRing R] [IsDomain R]
-    [IsNoetherianRing R] [IsIntegrallyClosed R]
-    (p : Ideal R) [p.IsPrime] (hp : p.height = 1) :
+/-- A Noetherian normal local ring at a height-one prime is a DVR. -/
+theorem isDVR_at_height_one_of_local_properties {R : Type*} [CommRing R] [IsDomain R]
+    (p : Ideal R) [p.IsPrime] [IsNoetherianRing (Localization.AtPrime p)]
+    [IsIntegrallyClosed (Localization.AtPrime p)] (hp : p.height = 1) :
     IsDiscreteValuationRing (Localization.AtPrime p) := by
   let Rp := Localization.AtPrime p
   have hp0 : p ≠ ⊥ := by
@@ -29,15 +30,50 @@ theorem isDVR_at_height_one {R : Type*} [CommRing R] [IsDomain R]
   letI : Ring.DimensionLEOne Rp :=
     ⟨fun hp' hprime =>
       Ring.krullDimLE_one_iff_of_noZeroDivisors.mp inferInstance _ hp' hprime⟩
-  letI : IsIntegrallyClosed Rp :=
-    isIntegrallyClosed_of_isLocalization Rp p.primeCompl p.primeCompl_le_nonZeroDivisors
-  letI : IsNoetherianRing Rp := IsLocalization.isNoetherianRing p.primeCompl Rp inferInstance
   letI : IsDedekindDomain Rp :=
     (isDedekindDomain_iff Rp (FractionRing Rp)).mpr
       ⟨inferInstance, inferInstance, inferInstance, fun h =>
         IsIntegrallyClosed.algebraMap_eq_of_integral h⟩
   have hnf := IsLocalization.AtPrime.not_isField R hp0 Rp
   exact ((IsDiscreteValuationRing.TFAE Rp hnf).out 0 2).mpr (inferInstance : IsDedekindDomain Rp)
+
+/-- Every height-one localization of a Noetherian normal domain is a DVR. -/
+theorem isDVR_at_height_one {R : Type*} [CommRing R] [IsDomain R]
+    [IsNoetherianRing R] [IsIntegrallyClosed R]
+    (p : Ideal R) [p.IsPrime] (hp : p.height = 1) :
+    IsDiscreteValuationRing (Localization.AtPrime p) := by
+  let Rp := Localization.AtPrime p
+  letI : IsIntegrallyClosed Rp :=
+    isIntegrallyClosed_of_isLocalization Rp p.primeCompl p.primeCompl_le_nonZeroDivisors
+  letI : IsNoetherianRing Rp := IsLocalization.isNoetherianRing p.primeCompl Rp inferInstance
+  exact isDVR_at_height_one_of_local_properties p hp
+
+/-- A squarefree element divisible by the generator of a height-one prime
+is a uniformizer after localizing at that prime. -/
+theorem irreducible_localize_squarefree_of_prime_dvd
+    {R : Type*} [CommRing R] [IsDomain R] {q x : R} (hq : Prime q) (hsq : Squarefree x)
+    (hdiv : q ∣ x) (P : Ideal R) [P.IsPrime] (hP : P = Ideal.span {q})
+    [IsDiscreteValuationRing (Localization.AtPrime P)] :
+    Irreducible (algebraMap R (Localization.AtPrime P) x) := by
+  let L := Localization.AtPrime P
+  let f := algebraMap R L
+  obtain ⟨c, rfl⟩ := hdiv
+  have hc : c ∈ P.primeCompl := by
+    change c ∉ P
+    rw [hP, Ideal.mem_span_singleton]
+    rintro ⟨a, ha⟩
+    exact hq.not_unit (hsq q ⟨a, by rw [ha, mul_assoc]⟩)
+  have hqL : Irreducible (f q) := by
+    apply (IsDiscreteValuationRing.irreducible_iff_uniformizer _).mpr
+    calc
+      maximalIdeal L = P.map f := (Localization.AtPrime.map_eq_maximalIdeal (I := P)).symm
+      _ = (Ideal.span {q}).map f := congrArg (Ideal.map f) hP
+      _ = Ideal.span {f q} := by rw [Ideal.map_span, Set.image_singleton]
+  let hunit := IsLocalization.map_units L (⟨c, hc⟩ : P.primeCompl)
+  have ha : Associated (f q) (f (q * c)) := by
+    refine ⟨hunit.unit, ?_⟩
+    rw [hunit.unit_spec, map_mul]
+  exact ha.irreducible hqL
 
 /-- The local unramifiedness criterion for an extension of DVRs with separable
 residue extension, expressed by its uniformizer exponent. -/
@@ -60,6 +96,23 @@ theorem formallyUnramified_iff_uniformizer_exponent_one
     simpa only [pow_one] using he.symm.trans h
   · intro h
     simpa only [h, pow_one] using he
+
+/-- In a DVR extension with separable residue field extension, unramifiedness is
+equivalent to the upper normalized valuation of a lower uniformizer being one. -/
+theorem formallyUnramified_iff_addVal_uniformizer_eq_one
+    {R S : Type*} [CommRing R] [IsDomain R] [CommRing S] [IsDomain S]
+    [IsDiscreteValuationRing R] [IsDiscreteValuationRing S]
+    [Algebra R S] [IsLocalHom (algebraMap R S)] [Algebra.EssFiniteType R S]
+    [Algebra.IsSeparable (ResidueField R) (ResidueField S)]
+    {π : R} (hπ : Irreducible π) (hne : algebraMap R S π ≠ 0) :
+    Algebra.FormallyUnramified R S ↔ IsDiscreteValuationRing.addVal S (algebraMap R S π) = 1 := by
+  obtain ⟨τ, hτ⟩ := IsDiscreteValuationRing.exists_prime S
+  obtain ⟨e, he⟩ := IsDiscreteValuationRing.associated_pow_irreducible hne hτ.irreducible
+  have hv : IsDiscreteValuationRing.addVal S (algebraMap R S π) = e := by
+    obtain ⟨u, hu⟩ := he.symm
+    rw [← hu, mul_comm, IsDiscreteValuationRing.addVal_def' u hτ.irreducible]
+  rw [formallyUnramified_iff_uniformizer_exponent_one hπ hτ.irreducible he, hv, ← Nat.cast_one (R := ℕ∞)]
+  exact Nat.cast_inj.symm
 
 /-- At a height-one pair of a finite-type extension of Noetherian normal
 domains, the DVR ramification exponent detects unramifiedness at the upper

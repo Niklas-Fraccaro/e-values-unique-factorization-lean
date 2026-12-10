@@ -197,6 +197,21 @@ private theorem latticeAlgHom_ext_basis (b : Basis ι ℤ G)
   have hval := LinearMap.congr_fun h' a
   exact congrArg (fun u : Additive Bˣ => (u.toMul : B)) hval
 
+private theorem formallySmooth_addMonoidAlgebra_of_basis {k G : Type u} [Field k] [AddCommGroup G]
+    (b : Basis ι ℤ G) :
+    Algebra.FormallySmooth k (AddMonoidAlgebra k G) := by
+  constructor
+  intro D _ _ I hI f
+  let v (i : ι) := Units.map f.toMonoidHom (latticeMonomial k G (.ofAdd (b i)))
+  have hlift (i : ι) : ∃ u : Dˣ, Units.map (Ideal.Quotient.mk I).toMonoidHom u = v i :=
+    units_quotient_surjective I hI (v i)
+  choose u hu using hlift
+  refine ⟨latticeBasisAlgHom b u, ?_⟩
+  apply latticeAlgHom_ext_basis b
+  intro i
+  rw [AlgHom.comp_apply, latticeBasisAlgHom_basis]
+  exact congrArg Units.val (hu i)
+
 end BasisMaps
 
 section SmoothCoordinates
@@ -298,6 +313,17 @@ theorem exponentialSubgroup_finiteType {H : AddSubgroup k₀} (hH : H.FG) :
   have h := (AddMonoidAlgebra.finiteType_iff_group_fg (R := k₀) (G := H)).mpr
     ((AddGroup.fg_iff_addSubgroup_fg H).mpr hH)
   exact h.equiv (exponentialSubgroupEquiv H exponentialIndependence)
+
+set_option synthInstance.maxHeartbeats 120000 in
+/-- A finitely generated exponential lattice gives a smooth algebra over the constants. -/
+theorem exponentialSubgroup_smooth {H : AddSubgroup k₀} (hH : H.FG) :
+    Algebra.Smooth k₀ (exponentialSubgroupAlgebra H) := by
+  letI : NoZeroSMulDivisors ℤ k₀ := NoZeroSMulDivisors.int_of_charZero k₀ k₀
+  obtain ⟨_, _, _, b, _, _, _, _⟩ := exists_exponentStage_smith_basis (bot_le (a := H)) hH
+  letI : Algebra.FiniteType k₀ (exponentialSubgroupAlgebra H) := exponentialSubgroup_finiteType hH
+  letI := formallySmooth_addMonoidAlgebra_of_basis (k := k₀) b
+  exact ⟨Algebra.FormallySmooth.of_equiv (exponentialSubgroupEquiv H exponentialIndependence),
+    Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
 
 set_option synthInstance.maxHeartbeats 120000 in
 set_option maxHeartbeats 700000 in

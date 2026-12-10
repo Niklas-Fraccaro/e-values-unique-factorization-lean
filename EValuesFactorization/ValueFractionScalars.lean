@@ -39,6 +39,20 @@ theorem mem_coefficientRange_of_mem_fractionScalarRange (h : ScalarIntersection 
     rw [map_mul, mul_comm]
     exact h
 
+include hf in
+/-- The coefficient field and value ring intersect in the coefficient ring inside
+the fraction field of the value ring. -/
+theorem fractionValueScalarIntersection (h : ScalarIntersection f) :
+    (algebraMap E (FractionRing E)).range ⊓ (valueFractionScalarMap hf).range =
+      ((algebraMap E (FractionRing E)).comp f).range := by
+  ext z
+  constructor
+  · rintro ⟨⟨x, rfl⟩, hx⟩
+    obtain ⟨b, hb⟩ := mem_coefficientRange_of_mem_fractionScalarRange hf h (x := x) hx
+    exact ⟨b, congrArg (algebraMap E (FractionRing E)) hb⟩
+  · rintro ⟨b, rfl⟩
+    exact ⟨⟨f b, rfl⟩, ⟨algebraMap B (FractionRing B) b, valueFractionScalarMap_algebraMap hf b⟩⟩
+
 /-- The strict exponential coefficient ring is a proper subring of the strict value ring. -/
 theorem exponentialAlgebra_lt_strictValues :
     exponentialAlgebra.toSubring < StrictEUnit.strictEValueSubring := by

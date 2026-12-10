@@ -1,3 +1,4 @@
+import EValuesFactorization.EtaleStageDescent
 import EValuesFactorization.SplitTensorDivisorTransitions
 import EValuesFactorization.MaximalAbelianRadicalClosure
 import EValuesFactorization.InitialLaurentPrimes
@@ -46,6 +47,40 @@ structure SplitValueStageChart {R : Type*} [CommRing R] (X Y : Subring R) (hXY :
 attribute [instance] SplitValueStageChart.ringC SplitValueStageChart.ringD
   SplitValueStageChart.algebraC SplitValueStageChart.algebraD
   SplitValueStageChart.domainC SplitValueStageChart.domainD
+
+private theorem faithfullyFlat_of_ringModels
+    {X Y L U : Type*} [CommRing X] [CommRing Y] [CommRing L] [CommRing U] [Nontrivial L]
+    (eL : X ≃+* L) (eU : Y ≃+* U) (f : X →+* Y) (g : L →+* U)
+    (hcompat : ∀ x, eU (f x) = g (eL x))
+    (hflat : letI : Algebra L U := g.toAlgebra; Module.FaithfullyFlat L U) :
+    letI : Algebra X Y := f.toAlgebra
+    Module.FaithfullyFlat X Y := by
+  letI : Algebra X Y := f.toAlgebra
+  letI : Algebra X L := eL.toRingHom.toAlgebra
+  letI : Algebra L U := g.toAlgebra
+  letI : Algebra X U := (g.comp eL.toRingHom).toAlgebra
+  letI : IsScalarTower X L U := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  letI : Module.Free X L :=
+    Module.Free.of_equiv (LinearEquiv.ofBijective (Algebra.linearMap X L) eL.bijective)
+  letI : Module.FaithfullyFlat L U := hflat
+  letI : Module.FaithfullyFlat X U := Module.FaithfullyFlat.trans X L U
+  let e : Y ≃ₐ[X] U := { eU with commutes' := hcompat }
+  exact Module.FaithfullyFlat.of_linearEquiv X U e.toLinearEquiv
+
+set_option synthInstance.maxHeartbeats 120000 in
+set_option maxHeartbeats 650000 in
+/-- The literal inclusion represented by a split stage chart is faithfully flat. -/
+theorem SplitValueStageChart.faithfullyFlat {R : Type*} [CommRing R] {X Y : Subring R} {h : X ≤ Y}
+    (c : SplitValueStageChart X Y h) :
+    letI : Algebra X Y := (Subring.inclusion h).toAlgebra
+    Module.FaithfullyFlat X Y := by
+  letI : IsAlgClosed k := IsAlgClosure.isAlgClosed ℚ
+  let L : Type := A[c.H] ⊗[k] c.C
+  let U : Type := A[c.J] ⊗[k] (c.C ⊗[k] c.D)
+  letI : IsDomain L := tensorProduct_isDomain_of_isAlgClosed
+  exact faithfullyFlat_of_ringModels (X := X) (Y := Y) (L := L) (U := U) c.lower c.upper (Subring.inclusion h)
+    (splitValueStageTransition c.lattice_le c.C c.D).toRingHom c.compatible
+    (splitValueStageTransition_faithfullyFlat c.lattice_le c.C c.D)
 
 private theorem divisorInputs_of_ringModels
     {X Y L U : Type*} [CommRing X] [CommRing Y] [CommRing L] [CommRing U]
@@ -142,6 +177,36 @@ structure SplitValueStageExhaustion (R : Type*) [CommRing R] [IsDomain R] where
   initial : LaurentPolynomial k ≃+* stage 0
 
 attribute [instance] SplitValueStageExhaustion.factorial
+
+/-- Every inclusion in a split exhaustion is faithfully flat. -/
+theorem SplitValueStageExhaustion.transition_faithfullyFlat {R : Type*}
+    [CommRing R] [IsDomain R] (e : SplitValueStageExhaustion R) (n m : ℕ) (h : n ≤ m) :
+    letI : Algebra (e.stage n) (e.stage m) := (Subring.inclusion (e.monotone h)).toAlgebra
+    Module.FaithfullyFlat (e.stage n) (e.stage m) := by
+  induction m, h using Nat.le_induction with
+  | base =>
+    change Module.FaithfullyFlat (e.stage n) (e.stage n)
+    infer_instance
+  | succ m hm ih =>
+    let X := e.stage n
+    let Y := e.stage m
+    let Z := e.stage (m + 1)
+    letI : Algebra X Y := (Subring.inclusion (e.monotone hm)).toAlgebra
+    letI : Algebra Y Z := (Subring.inclusion (e.monotone (Nat.le_succ m))).toAlgebra
+    letI : Algebra X Z := (Subring.inclusion (e.monotone (Nat.le_succ_of_le hm))).toAlgebra
+    letI : IsScalarTower X Y Z := IsScalarTower.of_algebraMap_eq fun _ => rfl
+    letI : Module.FaithfullyFlat X Y := ih
+    letI : Module.FaithfullyFlat Y Z := (e.adjacent m).faithfullyFlat
+    exact Module.FaithfullyFlat.trans X Y Z
+
+/-- The value ring is faithfully flat over each stage of the split exhaustion. -/
+theorem SplitValueStageExhaustion.faithfullyFlat {R : Type*} [CommRing R] [IsDomain R]
+    (e : SplitValueStageExhaustion R) (n : ℕ) : Module.FaithfullyFlat (e.stage n) R :=
+  faithfullyFlat_of_subring_exhaustion e.stage e.monotone
+    (top_unique fun x _ => by
+      obtain ⟨m, hm⟩ := e.cover x
+      exact (le_iSup e.stage m) hm)
+    n (e.transition_faithfullyFlat n)
 
 /-- The ambient fraction-unit quotient has a countably infinite integral basis. -/
 theorem SplitValueStageExhaustion.fractionUnitQuotientEquivNat {R : Type*}

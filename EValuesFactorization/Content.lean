@@ -24,6 +24,12 @@ omit [IsDomain B] [IsDomain E] in
 theorem dvd (x : E) : f (c.value x) ∣ x :=
   (c.dvd_iff x (c.value x)).mpr (dvd_refl _)
 
+omit [IsDomain E] in
+/-- The divisibility characterization determines scalar content up to a unit. -/
+theorem associated_of_dvd_iff (x : E) (d : B) (hd : ∀ b : B, f b ∣ x ↔ b ∣ d) :
+    Associated (c.value x) d :=
+  associated_of_dvd_dvd ((hd _).mp (c.dvd x)) ((c.dvd_iff x d).mp ((hd d).mpr (dvd_refl d)))
+
 omit [IsDomain B] [IsDomain E] in
 theorem value_ne_zero {x : E} (hx : x ≠ 0) : c.value x ≠ 0 := by
   intro h

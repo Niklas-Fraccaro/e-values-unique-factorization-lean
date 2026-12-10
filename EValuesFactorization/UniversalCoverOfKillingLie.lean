@@ -12,6 +12,8 @@ noncomputable section
 open Function LieAlgebra WideE
 open scoped TensorProduct
 
+attribute [local instance] tensorProduct_isDomain_of_isAlgClosed
+
 section LieIdeals
 
 variable {k L : Type*} [Field k] [LieRing L] [LieAlgebra k L] [FiniteDimensional k L]
@@ -74,15 +76,16 @@ variable {k H : Type} [Field k] [CharZero k] [IsAlgClosed k]
   [CommRing H] [HopfAlgebra k H] [IsDomain H] [Algebra.FiniteType k H]
   [IsKilling k (hopfInvariantDerivations k H)]
 
-/-- A finite-type integral Hopf algebra with Killing Lie algebra has a
-factorial universal finite cover with its original coordinate inclusion. -/
-theorem exists_universalFiniteHopfCover_of_killingLie :
+/-- A finite-type integral Hopf algebra with Killing Lie algebra has a universal finite
+cover that is factorial over the ground field and over every extension field. -/
+theorem exists_geometricallyFactorialUniversalFiniteHopfCover_of_killingLie :
     ∃ (B : Type) (R : CommRing B),
       letI : CommRing B := R
       ∃ (hopf : HopfAlgebra k B) (hDom : IsDomain B),
         letI : HopfAlgebra k B := hopf
         letI : IsDomain B := hDom
         Algebra.FiniteType k B ∧ UniqueFactorizationMonoid B ∧
+          (∀ (K : Type) [Field K] [Algebra k K], UniqueFactorizationMonoid (K ⊗[k] B)) ∧
           ∃ j : H →ₐc[k] B, IsUniversalFiniteHopfCover j := by
   obtain ⟨B, R, hopf, hDom, hFT, j, hj, hFin, _, hUFD⟩ :=
     exists_finiteEtaleFactorialCover_of_killingLie (k := k) (H := H)
@@ -97,8 +100,21 @@ theorem exists_universalFiniteHopfCover_of_killingLie :
   letI := hopfCotangent_finiteDimensional k H
   letI : FiniteDimensional k (hopfInvariantDerivations k H) :=
     (hopfLieVectorInvariantDerivations (k := k) (H := H)).finiteDimensional
-  exact ⟨B, R, hopf, hDom, hFT, inferInstance, j, isUniversalFiniteHopfCover_of_factorial j hj hFin
+  exact ⟨B, R, hopf, hDom, hFT, inferInstance, hUFD, j, isUniversalFiniteHopfCover_of_factorial j hj hFin
     (constantUnits_of_perfectHopfLie (derivedSeries_eq_top_of_semisimple (k := k)))⟩
+
+/-- A factorial universal finite cover with its original coordinate inclusion. -/
+theorem exists_universalFiniteHopfCover_of_killingLie :
+    ∃ (B : Type) (R : CommRing B),
+      letI : CommRing B := R
+      ∃ (hopf : HopfAlgebra k B) (hDom : IsDomain B),
+        letI : HopfAlgebra k B := hopf
+        letI : IsDomain B := hDom
+        Algebra.FiniteType k B ∧ UniqueFactorizationMonoid B ∧
+          ∃ j : H →ₐc[k] B, IsUniversalFiniteHopfCover j := by
+  obtain ⟨B, R, hopf, hDom, hFT, hUFD, _, j, hj⟩ :=
+    exists_geometricallyFactorialUniversalFiniteHopfCover_of_killingLie (k := k) (H := H)
+  exact ⟨B, R, hopf, hDom, hFT, hUFD, j, hj⟩
 
 end
 

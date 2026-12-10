@@ -198,6 +198,35 @@ theorem normalization_of_flat_field_model [IsNoetherianRing R] [IsIntegrallyClos
     normalizationTensorFieldMap_isFractionRing (K := K) hRB e
   exact normalization_of_tensor_model
 
+/-- The identification with the new integral closure uses the canonical embedding into
+the field model of the scalar-extended generic fiber. -/
+noncomputable def normalizationEquiv_of_flat_field_model [IsNoetherianRing R] [IsIntegrallyClosed R]
+    [FiniteDimensional K L] [Algebra.IsSeparable K L]
+    [Algebra B E] [IsScalarTower B J E]
+    [IsIntegrallyClosed (B ⊗[R] integralClosure R L)]
+    (hRB : Function.Injective (algebraMap R B)) (e : J ⊗[R] L ≃ₐ[J] E) :
+    B ⊗[R] integralClosure R L ≃ₐ[B] integralClosure B E := by
+  let T := B ⊗[R] integralClosure R L
+  letI : Algebra T E := (normalizationTensorFieldMap e).toAlgebra
+  letI : IsScalarTower B T E := normalizationTensorFieldMap_isScalarTower e
+  letI : IsIntegralClosure T B E := (normalization_of_flat_field_model (K := K) hRB e).1
+  exact IsIntegralClosure.equiv B T E (integralClosure B E)
+
+/-- In the ambient field, the normalization equivalence agrees with the canonical tensor map. -/
+theorem normalizationEquiv_of_flat_field_model_apply [IsNoetherianRing R] [IsIntegrallyClosed R]
+    [FiniteDimensional K L] [Algebra.IsSeparable K L]
+    [Algebra B E] [IsScalarTower B J E]
+    [IsIntegrallyClosed (B ⊗[R] integralClosure R L)]
+    (hRB : Function.Injective (algebraMap R B)) (e : J ⊗[R] L ≃ₐ[J] E)
+    (x : B ⊗[R] integralClosure R L) :
+    (normalizationEquiv_of_flat_field_model (K := K) hRB e x : E) =
+      normalizationTensorFieldMap e x := by
+  let T := B ⊗[R] integralClosure R L
+  letI : Algebra T E := (normalizationTensorFieldMap e).toAlgebra
+  letI : IsScalarTower B T E := normalizationTensorFieldMap_isScalarTower e
+  letI : IsIntegralClosure T B E := (normalization_of_flat_field_model (K := K) hRB e).1
+  exact IsIntegralClosure.algebraMap_equiv B T E (integralClosure B E) x
+
 end FractionField
 
 end EValuesFactorization

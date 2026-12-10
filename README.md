@@ -16,12 +16,26 @@ checks each theorem with the hypotheses in its declaration.
 | Theorem 2 | Ordinary [strict](EValuesFactorization/StrictValueEvaluation.lean) and [broad](EValuesFactorization/ValueEvaluation.lean) specialization. The [localized units](EValuesFactorization/ValueFactorizationFromLocalization.lean) are the nonzero scalars in both classes. Mixed factorization and primality follow from factoriality of the scalar localizations. The [finite transition criterion](EValuesFactorization/TensorStageTransitionFactorial.lean) reduces this to factorial product stages and integral tensor complements at finite transitions. [Nonfactoriality argument](EValuesFactorization/NonFactorial.lean) from the descending exponential divisors. |
 | Propositions 3 and 5 | [Cofinal strict and broad PV stages](EValuesFactorization/ActualValueAlgebras.lean), [compatible marked charts](EValuesFactorization/WidePVCoherentTower.lean), and a [Hopf algebra on the numerical union](EValuesFactorization/WidePVNumericalHopfLimit.lean) that preserves its original complex evaluation. [Characters with prescribed phases](EValuesFactorization/WidePVActualCharacterPhases.lean) give the [tensor splitting of both value rings](EValuesFactorization/WidePVCharacterTensor.lean) over the exponential coefficient algebra. The compatible finite base changes are open. |
 | Theorem 9 | The actual strict and broad value rings decompose over the exponential coefficient algebra into polynomial coordinates and the finite-support tensor product of simply connected almost simple coordinate rings. At a solvable stage the marked variables generate the embedded stage, and the remaining coordinates give the tensor decomposition over that stage. [Structure theorem](EValuesFactorization/ActualValueRingStructure.lean) |
-| Theorem 12 | [Horizontal height-one primes](EValuesFactorization/HorizontalPrimes.lean), [normalization and ramification in directed systems](EValuesFactorization/Ramification.lean), and [finite étale descent](EValuesFactorization/EtaleStageDescent.lean). [Divisor transitions](EValuesFactorization/SplitTensorDivisorTransitions.lean) for split factorial Laurent and geometric stages. [Kummer quotients](EValuesFactorization/FractionPowerQuotients.lean) for rational function fields over algebraically closed fields. |
+| Proposition 11 | [Multiplicative scalar content and the intersection with the scalar fraction field](EValuesFactorization/ActualValueContent.lean) on both value rings with their original embeddings. |
+| Theorem 12 | [Exhaustive embedded coordinate towers](EValuesFactorization/ActualValueStageTower.lean) and [their finite-denominator localizations](EValuesFactorization/ActualValueLocalizedStages.lean) for both value rings. [Horizontal height-one primes](EValuesFactorization/HorizontalPrimes.lean), [normalization and ramification in directed systems](EValuesFactorization/Ramification.lean), and [finite étale descent](EValuesFactorization/EtaleStageDescent.lean). [Divisor transitions](EValuesFactorization/SplitTensorDivisorTransitions.lean) for split factorial Laurent and geometric stages. [Kummer quotients](EValuesFactorization/FractionPowerQuotients.lean) for rational function fields over algebraically closed fields. |
+| Proposition 14 | [Finite and finitely presented normalization](EValuesFactorization/ActualValueNormalization.lean) for every nonzero-denominator localization of either value ring in any finite field extension. A finite stage gives the normalization by base change. The local rings above height-one primes are DVRs. |
 | Lemma 16 | The value of the strict logarithmic integral at one is [transcendental over the fraction field of the exponential coefficient algebra](EValuesFactorization/LogIntegralValues.lean). |
 
 The remaining inputs for Theorem 12 include geometric purity and finite étale
 classification.
 [Implementation plan and feasibility checks](docs/Lean-Restimplementierungsplan.md).
+
+The embedded coordinate stages are [smooth and factorial](EValuesFactorization/ActualValueStageGeometry.lean).
+Their localized models have discrete valuation rings at height-one primes.
+[Split stage exhaustions](EValuesFactorization/SplitStageHeightOnePrimes.lean)
+preserve the normalized valuations under height-one prime lifts.
+[Both actual value rings](EValuesFactorization/ActualValueDVR.lean) satisfy the
+height-one intersection formula, and their localizations have discrete
+valuation rings at height-one primes.
+Finite separable extensions of the localized value fields descend to
+[primitive models over embedded stage fraction fields](EValuesFactorization/ActualValueNormalizationStages.lean).
+All field automorphisms of either value field preserve the
+[embedded exponential ring and scalar fraction field](EValuesFactorization/IntrinsicValueScalars.lean).
 
 [Compatible detecting tori](EValuesFactorization/DetectingTorusTower.lean) in the
 original affine groups preserve full character restriction along the tower.

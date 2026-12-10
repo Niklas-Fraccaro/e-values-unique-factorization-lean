@@ -136,6 +136,11 @@ private theorem isIntegrallyClosed_of_ringEquiv
   change algebraMap A K (e.symm (e y)) = x
   rw [e.symm_apply_apply, hy]
 
+/-- Normality of a domain is preserved by ring isomorphisms. -/
+theorem isIntegrallyClosed_of_equiv {A B : Type*} [CommRing A] [IsDomain A] [CommRing B]
+    [IsIntegrallyClosed A] (e : A ≃+* B) : IsIntegrallyClosed B :=
+  isIntegrallyClosed_of_ringEquiv e
+
 /-- Every polynomial chart in finitely many variables over a normal
 algebra over an infinite field is normal. -/
 theorem isIntegrallyClosed_mvPolynomial_of_infinite_field

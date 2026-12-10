@@ -115,6 +115,19 @@ def initialExponentialLaurentEquiv : LaurentPolynomial k₀ ≃+* exponentialSub
   ((AddMonoidAlgebra.domCongr k₀ k₀ initialExponentEquiv).trans
     (exponentialSubgroupEquiv H₀ exponentialIndependence)).toRingEquiv
 
+set_option synthInstance.maxHeartbeats 130000 in
+set_option maxHeartbeats 1000000 in
+/-- The first Laurent variable maps to the exponential of one. -/
+theorem initialExponentialLaurentEquiv_T_one :
+    (initialExponentialLaurentEquiv (T 1) : ℂ) = Complex.exp 1 := by
+  let e := AddMonoidAlgebra.domCongr k₀ k₀ initialExponentEquiv
+  change exponentialEval (Finsupp.mapDomain (H₀).subtype (e (Finsupp.single 1 1))) = _
+  rw [show e (Finsupp.single 1 1) = Finsupp.single (initialExponentEquiv 1) 1 from
+    AddMonoidAlgebra.domCongr_single k₀ k₀ initialExponentEquiv 1 1,
+    Finsupp.mapDomain_single, exponentialEval_single]
+  change (1 : ℂ) * Complex.exp (((1 : ℤ) : k₀) : ℂ) = _
+  simp
+
 /-- The actual initial scalar stage has infinitely many distinct prime associate classes. -/
 theorem infinite_initialExponentialPrimeAssociates :
     Infinite (PrimeAssociates (exponentialSubgroupAlgebra H₀)) :=

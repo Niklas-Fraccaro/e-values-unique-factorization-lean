@@ -16,6 +16,8 @@ noncomputable section
 open Function LieAlgebra WideE
 open scoped TensorProduct
 
+attribute [local instance] tensorProduct_isDomain_of_isAlgClosed
+
 /-- A connected almost simple group in Hopf coordinates, with the
 tested universal property of its simply connected form. -/
 structure SimplyConnectedSimpleGroupCoordinates (k : Type) [Field k] where
@@ -24,6 +26,8 @@ structure SimplyConnectedSimpleGroupCoordinates (k : Type) [Field k] where
   hopf : letI := ring; HopfAlgebra k carrier
   integral : letI := ring; IsDomain carrier
   finiteType : letI := ring; letI := hopf; Algebra.FiniteType k carrier
+  factorialAfterBaseChange : letI := ring; letI := hopf; letI := integral
+    ∀ (K : Type) [Field K] [Algebra k K] [IsAlgClosed k], UniqueFactorizationMonoid (K ⊗[k] carrier)
   simpleLie : letI := ring; letI := hopf; IsSimple k (hopfInvariantDerivations k carrier)
   trivialFiniteCovers : letI := ring; letI := hopf
     ∀ (Q : Type) [CommRing Q] [HopfAlgebra k Q] [IsDomain Q] [Algebra.FiniteType k Q]
@@ -33,12 +37,27 @@ structure SimplyConnectedSimpleGroupCoordinates (k : Type) [Field k] where
 simply connected almost simple coordinate factors. -/
 structure SemisimpleTensorCoordinates (k R : Type) [Field k] [CommRing R] [Algebra k R] where
   index : Type
+  countableIndex : Countable index
   factor : index → Subalgebra k R
   tensor : IsFiniteSupportTensor factor
   model : ∀ i, ∃ G : SimplyConnectedSimpleGroupCoordinates k,
     letI := G.ring
     letI := G.hopf
     Nonempty (G.carrier ≃ₐ[k] factor i)
+
+/-- Each embedded factor from the structural decomposition remains factorial after
+extending the ground field. -/
+theorem SemisimpleTensorCoordinates.factor_factorialAfterBaseChange
+    {k R : Type} [Field k] [IsAlgClosed k] [CommRing R] [Algebra k R] [IsDomain R]
+    (T : SemisimpleTensorCoordinates k R) (i : T.index) (K : Type) [Field K] [Algebra k K] :
+    letI : IsDomain (T.factor i) := Function.Injective.isDomain (T.factor i).val Subtype.val_injective
+    UniqueFactorizationMonoid (K ⊗[k] T.factor i) := by
+  obtain ⟨G, ⟨e⟩⟩ := T.model i
+  letI := G.ring
+  letI := G.hopf
+  letI := G.integral
+  let eK := Algebra.TensorProduct.congr (AlgEquiv.refl : K ≃ₐ[K] K) e
+  exact eK.toMulEquiv.uniqueFactorizationMonoid (G.factorialAfterBaseChange K)
 
 namespace DerivedAdjointMatrixImage
 
@@ -128,15 +147,15 @@ private theorem exists_simpleUniversalCover {k A : Type} [Field k] [CharZero k] 
       letI := G.ring
       letI := G.hopf
       ∃ j : A →ₐc[k] G.carrier, IsUniversalFiniteHopfCover j := by
-  obtain ⟨U, ring, hopf, hDom, hType, _, j, hj⟩ :=
-    exists_universalFiniteHopfCover_of_killingLie (k := k) (H := A)
+  obtain ⟨U, ring, hopf, hDom, hType, _, hUFD, j, hj⟩ :=
+    exists_geometricallyFactorialUniversalFiniteHopfCover_of_killingLie (k := k) (H := A)
   letI : CommRing U := ring
   letI : HopfAlgebra k U := hopf
   letI : IsDomain U := hDom
   letI : Algebra.FiniteType k U := hType
   have hSimple : IsSimple k (hopfInvariantDerivations k U) :=
     simpleLie_of_equiv (finiteHopfCoverLieEquiv j hj.1 hj.2.1).symm
-  exact ⟨⟨U, ring, hopf, hDom, hType, hSimple, fun _ _ _ _ _ l hl hFin =>
+  exact ⟨⟨U, ring, hopf, hDom, hType, fun K _ _ _ => hUFD K, hSimple, fun _ _ _ _ _ l hl hFin =>
     hj.bijective_of_finite l hl hFin⟩, j, hj⟩
 
 private def bialgEquivOfBijective {k A B : Type} [Field k] [CommRing A] [CommRing B]
@@ -220,7 +239,7 @@ private theorem coveredSimpleFactorRange_eq
 end CoverFactorRange
 
 private theorem SemisimpleTensorCoordinates.of_embeddedStages
-    {k R : Type} [Field k] [CommRing R] [Algebra k R] {I : ℕ → Type}
+    {k R : Type} [Field k] [CommRing R] [Algebra k R] {I : ℕ → Type} [∀ n, Finite (I n)]
     (S : ∀ n, I n → Subalgebra k R)
     (hTensor : IsFiniteSupportTensor (fun i : EmbeddedFactor S => i.val))
     (hModel : ∀ n i, ∃ G : SimplyConnectedSimpleGroupCoordinates k,
@@ -228,7 +247,12 @@ private theorem SemisimpleTensorCoordinates.of_embeddedStages
       letI := G.hopf
       Nonempty (G.carrier ≃ₐ[k] S n i)) :
     Nonempty (SemisimpleTensorCoordinates k R) := by
-  refine ⟨⟨EmbeddedFactor S, Subtype.val, hTensor, ?_⟩⟩
+  have hCount : Countable (EmbeddedFactor S) := by
+    let f : (Σ n, I n) → EmbeddedFactor S := fun p => EmbeddedFactor.ofStage S p.1 p.2
+    apply Function.Surjective.countable (f := f)
+    rintro ⟨_, n, i, rfl⟩
+    exact ⟨⟨n, i⟩, rfl⟩
+  refine ⟨⟨EmbeddedFactor S, hCount, Subtype.val, hTensor, ?_⟩⟩
   rintro ⟨_, n, i, rfl⟩
   exact hModel n i
 

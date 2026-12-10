@@ -1,5 +1,6 @@
 import EValuesFactorization.ExponentialLatticeGeometricFibers
 import EValuesFactorization.GeometricIntegrality
+import EValuesFactorization.LatticeSmooth
 import EValuesFactorization.TensorStages
 import Mathlib.RingTheory.TensorProduct.Free
 
@@ -77,6 +78,25 @@ private def latticeStageModel (T : Type u) [CommRing T] [Algebra k T] :
 
 private def splitTensorTransition : (R ⊗[k] C) →ₐ[k] S ⊗[k] (C ⊗[k] D) :=
   (latticeStageIncl k R S (C ⊗[k] D)).comp (geomStageIncl k R C D)
+
+private theorem splitTensorTransition_smooth [Algebra.Smooth R S] [Algebra.Smooth k D] :
+    letI : Algebra (R ⊗[k] C) (S ⊗[k] (C ⊗[k] D)) :=
+      (splitTensorTransition k R S C D).toRingHom.toAlgebra
+    Algebra.Smooth (R ⊗[k] C) (S ⊗[k] (C ⊗[k] D)) := by
+  let T := C ⊗[k] D
+  let X := R ⊗[k] C
+  let Y := R ⊗[k] T
+  let Z := S ⊗[k] T
+  letI : Algebra X Y := (geomStageIncl k R C D).toRingHom.toAlgebra
+  letI : Algebra Y Z := (latticeStageIncl k R S T).toRingHom.toAlgebra
+  letI : Algebra X Z := (splitTensorTransition k R S C D).toRingHom.toAlgebra
+  letI : IsScalarTower X Y Z := IsScalarTower.of_algebraMap_eq (fun _ => rfl)
+  letI : Algebra.Smooth X (X ⊗[k] D) := Algebra.Smooth.baseChange k D X
+  letI : Algebra.Smooth Y (Y ⊗[R] S) := Algebra.Smooth.baseChange R S Y
+  letI : Algebra.Smooth X Y := Algebra.Smooth.of_equiv (geomStageModel k R C D)
+  let e : (Y ⊗[R] S) ≃ₐ[Y] Z := latticeStageModel k R S T
+  letI : Algebra.Smooth Y Z := Algebra.Smooth.of_equiv (R := Y) (A := Y ⊗[R] S) (B := Z) e
+  exact Algebra.Smooth.comp X Y Z
 
 variable [IsAlgClosed k] [IsDomain R] [IsDomain S] [IsDomain C] [IsDomain D]
 
@@ -188,6 +208,40 @@ def splitValueStageTransition :
     (A[H] ⊗[k] C) →ₐ[k] A[J] ⊗[k] (C ⊗[k] D) :=
   (Algebra.TensorProduct.map (Subalgebra.inclusion (exponentialSubgroupAlgebra_mono h))
     (Algebra.TensorProduct.includeLeft (R := k) (A := C) (B := D)))
+
+set_option synthInstance.maxHeartbeats 120000 in
+set_option maxHeartbeats 800000 in
+/-- The lattice and tensor enlargement in a split stage is faithfully flat. -/
+theorem splitValueStageTransition_faithfullyFlat [IsDomain C] [IsDomain D] :
+    let X := A[H] ⊗[k] C
+    let Y := A[J] ⊗[k] (C ⊗[k] D)
+    let f : X →+* Y := (splitValueStageTransition h C D).toRingHom
+    letI : Algebra X Y := @RingHom.toAlgebra X Y inferInstance inferInstance f
+    Module.FaithfullyFlat X Y := by
+  dsimp only
+  letI : Algebra A[H] A[J] := exponentialSubgroupExtension h
+  letI : IsScalarTower k A[H] A[J] := IsScalarTower.of_algebraMap_eq (fun _ => Subtype.ext rfl)
+  letI : Module.Free A[H] A[J] := exponentialSubgroupExtension_free h
+  have hf : splitTensorTransition k A[H] A[J] C D = splitValueStageTransition h C D :=
+    Algebra.TensorProduct.ext' (fun _ _ => rfl)
+  simpa only [hf] using splitTensorTransition_faithfullyFlat k A[H] A[J] C D
+
+set_option synthInstance.maxHeartbeats 120000 in
+set_option maxHeartbeats 800000 in
+/-- A split transition between finitely generated lattices is smooth if the added factor is smooth. -/
+theorem splitValueStageTransition_smooth (hH : H.FG) (hJ : J.FG) [Algebra.Smooth k D] :
+    let X := A[H] ⊗[k] C
+    let Y := A[J] ⊗[k] (C ⊗[k] D)
+    let f : X →+* Y := (splitValueStageTransition h C D).toRingHom
+    letI : Algebra X Y := @RingHom.toAlgebra X Y inferInstance inferInstance f
+    Algebra.Smooth X Y := by
+  dsimp only
+  letI : Algebra A[H] A[J] := exponentialSubgroupExtension h
+  letI : IsScalarTower k A[H] A[J] := IsScalarTower.of_algebraMap_eq (fun _ => Subtype.ext rfl)
+  letI : Algebra.Smooth A[H] A[J] := exponentialSubgroupExtension_smooth h hH hJ
+  have hf : splitTensorTransition k A[H] A[J] C D = splitValueStageTransition h C D :=
+    Algebra.TensorProduct.ext' (fun _ _ => rfl)
+  simpa only [hf] using splitTensorTransition_smooth k A[H] A[J] C D
 
 set_option synthInstance.maxHeartbeats 120000 in
 set_option maxHeartbeats 800000 in
