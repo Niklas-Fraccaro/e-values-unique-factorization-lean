@@ -85,4 +85,52 @@ theorem fourierOrdinaryRadiusDefectBudget_of_le_radius {ι : Type*} [DecidableEq
       (fun v => fourierOrdinaryRadiusDefect_nonneg _ (hr v))
       (fun v => fourierOrdinaryRadiusDefect_nonneg _ (hs v)) hCompare places⟩
 
+/-- Strict and broad bounds for each member of a finite family imply the
+same respective bound for the minimum of all its radii. -/
+theorem fourierOrdinaryRadiusDefectBudget_of_finite_min {ι α : Type*}
+    (places : ℕ → Finset ι) (family : Finset α) (π : ι → ℝ≥0)
+    (r : α → ι → ℝ≥0∞) (hr : ∀ a ∈ family, ∀ v, 0 < r a v) :
+    let b (a : α) (N : ℕ) := ∑ v ∈ places N, fourierOrdinaryRadiusDefect (π v) (r a v)
+    let bMin (N : ℕ) := ∑ v ∈ places N, fourierOrdinaryRadiusDefect (π v) (family.inf fun a => r a v)
+    ((∀ a ∈ family, ∃ C, ∀ N, b a N ≤ C) → ∃ C, ∀ N, bMin N ≤ C) ∧
+    ((∀ a ∈ family, b a =o[atTop] fun n => Real.log (n : ℝ)) →
+      bMin =o[atTop] fun n => Real.log (n : ℝ)) := by
+  classical
+  let b (a : α) (N : ℕ) := ∑ v ∈ places N, fourierOrdinaryRadiusDefect (π v) (r a v)
+  let bMin (N : ℕ) :=
+    ∑ v ∈ places N, fourierOrdinaryRadiusDefect (π v) (family.inf fun a => r a v)
+  have hLocal (v : ι) (s : Finset α) (hs : ∀ a ∈ s, 0 < r a v) :
+      fourierOrdinaryRadiusDefect (π v) (s.inf fun a => r a v) ≤
+        ∑ a ∈ s, fourierOrdinaryRadiusDefect (π v) (r a v) := by
+    induction s using Finset.induction_on with
+    | empty => simp [fourierOrdinaryRadiusDefect, cappedFourierOrdinaryRadius]
+    | @insert a s ha ih =>
+      have hPos : 0 < s.inf (fun a => r a v) :=
+        (Finset.lt_inf_iff ENNReal.zero_lt_top).mpr fun a hx =>
+          hs a (Finset.mem_insert_of_mem hx)
+      rw [Finset.inf_insert, Finset.sum_insert ha]
+      exact (fourierOrdinaryRadiusDefect_min_le_add (π v)
+        (hs a (Finset.mem_insert_self _ _)) hPos).trans
+          (add_le_add_left (ih fun a hx => hs a (Finset.mem_insert_of_mem hx)) _)
+  have hSum (N : ℕ) : bMin N ≤ ∑ a ∈ family, b a N := by
+    unfold bMin b
+    rw [Finset.sum_comm]
+    exact Finset.sum_le_sum fun v _ => hLocal v family (fun a ha => hr a ha v)
+  constructor
+  · intro h
+    choose C hC using h
+    refine ⟨∑ a ∈ family.attach, C a a.property, fun N => (hSum N).trans ?_⟩
+    rw [← Finset.sum_attach family (fun a => b a N)]
+    exact Finset.sum_le_sum fun a _ => hC a a.property N
+  · intro h
+    have hTotal : (fun N => ∑ a ∈ family, b a N) =o[atTop] fun n => Real.log (n : ℝ) :=
+      Asymptotics.IsLittleO.sum h
+    apply (Asymptotics.isLittleO_iff.mpr fun ε hε => ?_)
+    filter_upwards [Asymptotics.isLittleO_iff.mp hTotal hε] with N hN
+    have hNonnegative : 0 ≤ bMin N := Finset.sum_nonneg fun v _ =>
+      fourierOrdinaryRadiusDefect_nonneg (π v) ((Finset.lt_inf_iff ENNReal.zero_lt_top).mpr fun a ha =>
+        hr a ha v)
+    rw [Real.norm_of_nonneg hNonnegative]
+    exact ((hSum N).trans (le_abs_self _)).trans hN
+
 end EValuesFactorization

@@ -1,5 +1,7 @@
 import EValuesFactorization.NormalStageUnion
 import EValuesFactorization.NormalizationFractionBaseChange
+import EValuesFactorization.HeightOneFiniteExtension
+import EValuesFactorization.TensorNormalizationEtaleCriterion
 import Mathlib.RingTheory.Polynomial.RationalRoot
 
 /-! A finite normalization model from an exhaustive tower of flat normality-preserving stages. -/
@@ -86,6 +88,68 @@ theorem exists_normalizationModel_of_flat_exhaustion
   have hAS : Function.Injective (algebraMap A S) := Subtype.val_injective
   have equiv := normalizationEquiv_of_flat_field_model (K := K) (L := L₀) (B := S) (E := L) hAS eL
   exact ⟨⟨i, f, hm, hi, ⟨equiv⟩⟩, (normalization_of_flat_field_model (K := K) hAS eL).2⟩
+
+set_option maxHeartbeats 1500000 in
+set_option synthInstance.maxHeartbeats 140000 in
+/-- The finite model furnished by the exhaustion gives the full height-one criterion
+over the union if the lower stages satisfy purity. -/
+theorem normalization_etale_iff_heightOne_of_flat_exhaustion
+    {S : Type} [CommRing S] [IsDomain S] [CharZero S]
+    {L : Type} [Field L] [Algebra (FractionRing S) L] [Algebra S L]
+    [IsScalarTower S (FractionRing S) L]
+    [FiniteDimensional (FractionRing S) L] [Algebra.IsSeparable (FractionRing S) L]
+    (stage : ℕ → Subring S) (hMono : Monotone stage) (cover : ∀ s : S, ∃ i, s ∈ stage i)
+    (hNoeth : ∀ i, IsNoetherianRing (stage i)) (hFactorial : ∀ i, UniqueFactorizationMonoid (stage i))
+    (hLimitFlat : ∀ i, Module.Flat (stage i) S)
+    (hStageFlat : ∀ {i j : ℕ} (hij : i ≤ j),
+      letI : Algebra (stage i) (stage j) := (Subring.inclusion (hMono hij)).toAlgebra
+      Module.Flat (stage i) (stage j))
+    (hNormal : ∀ {i j : ℕ} (hij : i ≤ j) {N : Type} [CommRing N] [IsDomain N] [IsIntegrallyClosed N]
+      [Algebra (stage i) N] (_hN : Function.Injective (algebraMap (stage i) N)),
+      letI : Algebra (stage i) (stage j) := (Subring.inclusion (hMono hij)).toAlgebra
+      ∀ [IsDomain (N ⊗[stage i] stage j)], IsIntegrallyClosed (N ⊗[stage i] stage j))
+    (hPurity : ∀ i, HeightOnePurityForFiniteNormalDomains (stage i)) :
+    Algebra.Etale S (integralClosure S L) ↔ ∀ Q : PrimeSpectrum (integralClosure S L),
+      Q.asIdeal.height = 1 → Algebra.IsUnramifiedAt S Q.asIdeal := by
+  obtain ⟨⟨i, f, hm, hf, ⟨e⟩⟩, _⟩ :=
+    exists_normalizationModel_of_flat_exhaustion (L := L)
+      stage hMono cover hNoeth hFactorial hLimitFlat hStageFlat hNormal
+  let A := stage i
+  let K := embeddedFractionStage (FractionRing S) A
+  let M := AdjoinRoot f
+  letI : Fact (Irreducible f) := ⟨hf⟩
+  letI : Module.Finite K M := hm.finite_adjoinRoot
+  letI : Algebra A M := ((algebraMap K M).comp (algebraMap A K)).toAlgebra
+  letI : IsScalarTower A K M := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  let C := integralClosure A M
+  letI : IsNoetherianRing A := hNoeth i
+  letI : UniqueFactorizationMonoid A := hFactorial i
+  letI : Module.Finite A C := IsIntegralClosure.finite A K M C
+  letI : IsIntegrallyClosed C := integralClosure.isIntegrallyClosedOfFiniteExtension K
+  have hInj : Function.Injective (algebraMap A C) := normalization_algebraMap_injective (K := K)
+  let B (n : ℕ) := stage (i + n)
+  have hAB (n : ℕ) : A ≤ B n := hMono (Nat.le_add_right i n)
+  have hB : Monotone B := fun _ _ hab => hMono (Nat.add_le_add_left hab i)
+  have hBcover (s : S) : ∃ n, s ∈ B n := by
+    obtain ⟨n, hn⟩ := cover s
+    exact ⟨n, hMono (Nat.le_add_left n i) hn⟩
+  letI : Module.Flat (B 0) S := hLimitFlat i
+  have hBflat (n : ℕ) :
+      letI : Algebra A (B n) := (Subring.inclusion (hAB n)).toAlgebra
+      Module.Flat A (B n) := hStageFlat (Nat.le_add_right i n)
+  have hBnormal (n : ℕ) :
+      letI : Algebra A (B n) := (Subring.inclusion (hAB n)).toAlgebra
+      ∀ [IsDomain ((B n) ⊗[A] C)], IsIntegrallyClosed ((B n) ⊗[A] C) := by
+    letI : Algebra A (B n) := (Subring.inclusion (hAB n)).toAlgebra
+    change ∀ [IsDomain ((B n) ⊗[A] C)], IsIntegrallyClosed ((B n) ⊗[A] C)
+    intro _
+    let swap := Algebra.TensorProduct.comm A C (B n)
+    letI : IsDomain (C ⊗[A] (B n)) := Function.Injective.isDomain swap.toRingHom swap.injective
+    letI : IsIntegrallyClosed (C ⊗[A] (B n)) := hNormal (Nat.le_add_right i n) hInj
+    exact isIntegrallyClosed_of_equiv (A := C ⊗[A] (B n)) swap.toRingEquiv
+  exact etale_iff_heightOne_of_embeddedTensorStages hInj e B hAB hB hBcover
+    (fun n => hNoeth (i + n)) hBflat (fun h => hStageFlat (Nat.add_le_add_left h i))
+    hBnormal (fun n => hPurity (i + n))
 
 end
 

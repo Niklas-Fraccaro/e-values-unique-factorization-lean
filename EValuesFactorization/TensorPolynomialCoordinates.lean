@@ -186,7 +186,51 @@ theorem finiteTensorDenominators_le_nonZeroDivisors
   rw [hz, map_zero] at hu
   exact not_isUnit_zero hu
 
-private def fractionEquivOfLocalModel {T P Q : Type*} [CommRing T] [CommRing P] [CommRing Q]
+/-- The product of the images of one principal denominator per factor. -/
+def finiteTensorDenominatorProduct (s : ∀ i, A i) : ⨂[k] i, A i :=
+  ∏ i, PiTensorProduct.singleAlgHom (R := k) (A := A) i (s i)
+
+theorem finiteTensorDenominatorProduct_mem (s : ∀ i, A i) :
+    finiteTensorDenominatorProduct (k := k) s ∈ finiteTensorDenominators (k := k)
+      (fun i => Submonoid.powers (s i)) := by
+  apply Submonoid.prod_mem
+  intro i _
+  exact le_iSup (fun j => (Submonoid.powers (s j)).map
+    (PiTensorProduct.singleAlgHom (R := k) (A := A) j).toMonoidHom) i
+    ⟨s i, Submonoid.mem_powers _, rfl⟩
+
+/-- Inverting the product is the same localization as inverting each factor
+denominator separately. -/
+theorem finiteTensor_isLocalizationDenominatorProduct (s : ∀ i, A i) :
+    IsLocalization (finiteTensorDenominators (k := k) (fun i => Submonoid.powers (s i)))
+      (Localization.Away (finiteTensorDenominatorProduct (k := k) s)) := by
+  classical
+  let d := finiteTensorDenominatorProduct (k := k) s
+  let S := Localization.Away d
+  let j := algebraMap (⨂[k] i, A i) S
+  apply IsLocalization.of_le (M := Submonoid.powers d)
+  · exact Submonoid.powers_le.mpr (finiteTensorDenominatorProduct_mem s)
+  · change finiteTensorDenominators (k := k) (fun i => Submonoid.powers (s i)) ≤
+      (IsUnit.submonoid S).comap j.toMonoidHom
+    apply iSup_le
+    intro i
+    rw [Submonoid.map_powers, Submonoid.powers_le]
+    have hdvd : PiTensorProduct.singleAlgHom (R := k) (A := A) i (s i) ∣ d :=
+      Finset.dvd_prod_of_mem (fun j => PiTensorProduct.singleAlgHom (R := k) (A := A) j (s j))
+        (Finset.mem_univ i)
+    exact isUnit_of_dvd_unit (map_dvd j hdvd) (IsLocalization.Away.algebraMap_isUnit d)
+
+/-- A finite tensor of principal localizations has a single denominator in the
+original tensor product. -/
+def finiteTensorPrincipalLocalizationEquiv (s : ∀ i, A i)
+    [∀ i, IsLocalization.Away (s i) (B i)] :
+    Localization.Away (finiteTensorDenominatorProduct (k := k) s) ≃ₐ[k] (⨂[k] i, B i) := by
+  letI := finiteTensor_isLocalizationDenominatorProduct (k := k) s
+  exact finiteTensorLocalizationEquiv (B := B) (fun i => Submonoid.powers (s i)) _
+
+/-- An algebra equivalence from a localization at non-zero-divisors
+identifies the fraction rings over the common coefficient algebra. -/
+def fractionEquivOfLocalModel {T P Q : Type*} [CommRing T] [CommRing P] [CommRing Q]
     [Algebra k T] [Algebra k P] [Algebra k Q] [Algebra T P] [IsScalarTower k T P]
     {N : Submonoid T} [IsLocalization N P] (hN : N ≤ nonZeroDivisors T)
     (e : P ≃ₐ[k] Q) : FractionRing T ≃ₐ[k] FractionRing Q := by
@@ -203,6 +247,24 @@ private def fractionEquivOfLocalModel {T P Q : Type*} [CommRing T] [CommRing P] 
   letI : IsFractionRing P (FractionRing T) :=
     IsFractionRing.isFractionRing_of_isLocalization N _ _ hN
   exact IsFractionRing.algEquivOfAlgEquiv (K := FractionRing T) (L := FractionRing Q) e
+
+theorem fractionEquivOfLocalModel_apply {T P Q : Type*} [CommRing T] [CommRing P] [CommRing Q]
+    [Algebra k T] [Algebra k P] [Algebra k Q] [Algebra T P] [IsScalarTower k T P]
+    {N : Submonoid T} [IsLocalization N P] (hN : N ≤ nonZeroDivisors T)
+    (e : P ≃ₐ[k] Q) (x : T) :
+    fractionEquivOfLocalModel hN e (algebraMap T (FractionRing T) x) =
+      algebraMap Q (FractionRing Q) (e (algebraMap T P x)) := by
+  letI : Algebra P (FractionRing T) :=
+    IsLocalization.localizationAlgebraOfSubmonoidLe P (FractionRing T) N (nonZeroDivisors T) hN
+  letI : IsScalarTower T P (FractionRing T) :=
+    IsLocalization.localization_isScalarTower_of_submonoid_le P (FractionRing T) N (nonZeroDivisors T) hN
+  letI : IsScalarTower k P (FractionRing T) := IsScalarTower.of_algebraMap_eq fun c => by
+    rw [IsScalarTower.algebraMap_apply k T (FractionRing T), IsScalarTower.algebraMap_apply T P (FractionRing T),
+      ← IsScalarTower.algebraMap_apply k T P]
+  letI : IsFractionRing P (FractionRing T) := IsFractionRing.isFractionRing_of_isLocalization N _ _ hN
+  change IsFractionRing.algEquivOfAlgEquiv (K := FractionRing T) (L := FractionRing Q) e
+    (algebraMap T (FractionRing T) x) = _
+  rw [IsScalarTower.algebraMap_apply T P (FractionRing T), IsFractionRing.algEquivOfAlgEquiv_algebraMap]
 
 /-- Factorwise localization preserves the fraction ring of a finite tensor product when the
 resulting denominators are non-zero-divisors. -/

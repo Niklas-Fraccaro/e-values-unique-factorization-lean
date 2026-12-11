@@ -48,7 +48,8 @@ attribute [instance] SplitValueStageChart.ringC SplitValueStageChart.ringD
   SplitValueStageChart.algebraC SplitValueStageChart.algebraD
   SplitValueStageChart.domainC SplitValueStageChart.domainD
 
-private theorem faithfullyFlat_of_ringModels
+/-- Compatible ring models transport faithful flatness to the original map. -/
+theorem faithfullyFlat_of_ringModels
     {X Y L U : Type*} [CommRing X] [CommRing Y] [CommRing L] [CommRing U] [Nontrivial L]
     (eL : X ≃+* L) (eU : Y ≃+* U) (f : X →+* Y) (g : L →+* U)
     (hcompat : ∀ x, eU (f x) = g (eL x))

@@ -14,15 +14,18 @@ checks each theorem with the hypotheses in its declaration.
 | --- | --- |
 | Exponential coefficient ring | [Group-algebra identification](EValuesFactorization/ExponentialIndependence.lean), [Ritt factorization](EValuesFactorization/RittLaurent.lean), and [squarefreeness of $e-1$](EValuesFactorization/ExponentialSquarefree.lean). |
 | Theorem 2 | Ordinary [strict](EValuesFactorization/StrictValueEvaluation.lean) and [broad](EValuesFactorization/ValueEvaluation.lean) specialization. The [localized units](EValuesFactorization/ValueFactorizationFromLocalization.lean) are the nonzero scalars in both classes. Mixed factorization and primality follow from factoriality of the scalar localizations. The [finite transition criterion](EValuesFactorization/TensorStageTransitionFactorial.lean) reduces this to factorial product stages and integral tensor complements at finite transitions. [Nonfactoriality argument](EValuesFactorization/NonFactorial.lean) from the descending exponential divisors. |
-| Propositions 3 and 5 | [Cofinal strict and broad PV stages](EValuesFactorization/ActualValueAlgebras.lean), [compatible marked charts](EValuesFactorization/WidePVCoherentTower.lean), and a [Hopf algebra on the numerical union](EValuesFactorization/WidePVNumericalHopfLimit.lean) that preserves its original complex evaluation. [Characters with prescribed phases](EValuesFactorization/WidePVActualCharacterPhases.lean) give the [tensor splitting of both value rings](EValuesFactorization/WidePVCharacterTensor.lean) over the exponential coefficient algebra. The compatible finite base changes are open. |
+| Propositions 3 and 5 | The strict and broad Frobenius stages give cofinal Hopf towers with compatible marked charts. The normalized character sections give the tensor splitting of both value rings over the exponential coefficient algebra and its compatibility with every stage. [Frobenius towers](EValuesFactorization/ActualFrobeniusHopfTower.lean), [character sections](EValuesFactorization/NumericalCharacterNormalizedSection.lean), [stage tensor splittings](EValuesFactorization/WidePVCharacterTensor.lean) |
+| Lemma 6 | The strict and broad radius bounds realize the Laurent prefactor and its inverse from the normalized formal gauges. For a ranked Fourier frame with positive local radii, arithmetic realization gives the corresponding bound for the common radius. [Arithmetic of Laurent normal forms](EValuesFactorization/ArithmeticLaurentNormalForms.lean) |
 | Theorem 9 | The actual strict and broad value rings decompose over the exponential coefficient algebra into polynomial coordinates and the finite-support tensor product of simply connected almost simple coordinate rings. At a solvable stage the marked variables generate the embedded stage, and the remaining coordinates give the tensor decomposition over that stage. [Structure theorem](EValuesFactorization/ActualValueRingStructure.lean) |
 | Proposition 11 | [Multiplicative scalar content and the intersection with the scalar fraction field](EValuesFactorization/ActualValueContent.lean) on both value rings with their original embeddings. |
 | Theorem 12 | [Exhaustive embedded coordinate towers](EValuesFactorization/ActualValueStageTower.lean) and [their finite-denominator localizations](EValuesFactorization/ActualValueLocalizedStages.lean) for both value rings. [Horizontal height-one primes](EValuesFactorization/HorizontalPrimes.lean), [normalization and ramification in directed systems](EValuesFactorization/Ramification.lean), and [finite étale descent](EValuesFactorization/EtaleStageDescent.lean). [Divisor transitions](EValuesFactorization/SplitTensorDivisorTransitions.lean) for split factorial Laurent and geometric stages. [Kummer quotients](EValuesFactorization/FractionPowerQuotients.lean) for rational function fields over algebraically closed fields. |
-| Proposition 14 | [Finite and finitely presented normalization](EValuesFactorization/ActualValueNormalization.lean) for every nonzero-denominator localization of either value ring in any finite field extension. A finite stage gives the normalization by base change. The local rings above height-one primes are DVRs. |
+| Proposition 14 | [Finite and finitely presented normalization](EValuesFactorization/ActualValueNormalization.lean) for every nonzero-denominator localization of either value ring in any finite field extension. A finite stage gives the normalization by base change. [The local rings above height-one primes are DVRs, and their normalized indices detect unramifiedness](EValuesFactorization/ActualValueRamification.lean). [The étale criterion for the original value rings](EValuesFactorization/ActualUnlocalizedPurity.lean) follows from the purity of their finite stages. |
+| Proposition 15 | Finite étale algebras split over both original value rings. Scalar extension to each of their scalar localizations is fully faithful and essentially surjective on finite étale algebras. [Splitting over the value rings](EValuesFactorization/ActualValueEtaleSplitting.lean), [scalar equivalence](EValuesFactorization/ActualScalarEtaleEquivalence.lean) |
 | Lemma 16 | The value of the strict logarithmic integral at one is [transcendental over the fraction field of the exponential coefficient algebra](EValuesFactorization/LogIntegralValues.lean). |
 
-The remaining inputs for Theorem 12 include geometric purity and finite étale
-classification.
+The height-one criterion for arbitrary nonzero-denominator localizations still
+uses purity on the smooth localized finite stages.
+[Localized criterion](EValuesFactorization/ActualValueEtaleCriterion.lean).
 [Implementation plan and feasibility checks](docs/Lean-Restimplementierungsplan.md).
 
 The embedded coordinate stages are [smooth and factorial](EValuesFactorization/ActualValueStageGeometry.lean).
@@ -34,6 +37,12 @@ height-one intersection formula, and their localizations have discrete
 valuation rings at height-one primes.
 Finite separable extensions of the localized value fields descend to
 [primitive models over embedded stage fraction fields](EValuesFactorization/ActualValueNormalizationStages.lean).
+The quadratic example has [degree two and is horizontally unramified](EValuesFactorization/ActualValueQuadraticExample.lean).
+The chosen vertical valuation has a [unique prolongation with index two](EValuesFactorization/ActualQuadraticProlongation.lean).
+Closed normal inertia at all height-one primes has fixed field equal to the
+original value field. [Fixed-field criterion](EValuesFactorization/ActualUnlocalizedPurity.lean).
+Its images in finite Galois subextensions compute the intersections with the
+fixed field. [Inertia quotients](EValuesFactorization/ValuationInertiaQuotients.lean).
 All field automorphisms of either value field preserve the
 [embedded exponential ring and scalar fraction field](EValuesFactorization/IntrinsicValueScalars.lean).
 
@@ -51,8 +60,9 @@ stage divisor groups and [the ambient Kummer quotients](EValuesFactorization/Fre
 compute reduction on a fixed free basis.
 [Kummer pairing](EValuesFactorization/MaximalAbelianRadicalClosure.lean) computes
 the profinite maximal abelian group from a free basis of the fraction-unit quotient.
-[Conjugate intersections](EValuesFactorization/ValueFractionConjugates.lean)
-follow from the Laurent coordinate description and the scalar intersection.
+The [Laurent coordinates and conjugate intersections](EValuesFactorization/ActualValueConjugates.lean)
+are established for both actual value rings. In each case a scalar-field
+automorphism moves the embedded value ring.
 [Generic Taylor solutions](EValuesFactorization/GenericODESolution.lean) transport
 an ordinary analytic solution to a completed Gauss field at each strict inner radius.
 [Normalization at the Gauss point](EValuesFactorization/GenericFundamentalRadius.lean)

@@ -53,17 +53,14 @@ theorem finite_height_one_not_isUnramifiedAt {R S : Type u} [CommRing R] [CommRi
   rw [hHeight] at h2
   exact (by decide : ¬ (1 : ℕ∞) + 1 ≤ 1) h2
 
-/-- The generic point of the integral closure in a finite separable field
-extension is unramified since its local ring is the extension field. -/
-theorem normalization_isUnramifiedAt_generic {R K L : Type*}
-    [CommRing R] [IsDomain R] [Field K] [Field L]
-    [Algebra R K] [IsFractionRing R K] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
-    [FiniteDimensional K L] [Algebra.IsSeparable K L] :
-    @Algebra.IsUnramifiedAt R (integralClosure R L) _ _ _ ⊥ Ideal.bot_prime := by
-  let C := integralClosure R L
+/-- The generic point of an extension of domains with separable fraction fields is unramified. -/
+theorem isUnramifiedAt_bot_of_fraction_extension {R C K L : Type*}
+    [CommRing R] [IsDomain R] [CommRing C] [IsDomain C] [Field K] [Field L]
+    [Algebra R K] [IsFractionRing R K] [Algebra C L] [IsFractionRing C L]
+    [Algebra R C] [Algebra K L] [Algebra R L] [IsScalarTower R K L] [IsScalarTower R C L]
+    [Algebra.IsSeparable K L] : @Algebra.IsUnramifiedAt R C _ _ _ ⊥ Ideal.bot_prime := by
   let p : Ideal C := ⊥
   letI : p.IsPrime := Ideal.bot_prime
-  letI : IsFractionRing C L := integralClosure.isFractionRing_of_finite_extension K L
   have hM : p.primeCompl = C⁰ := by
     ext x
     exact mem_nonZeroDivisors_iff_ne_zero.symm
@@ -73,6 +70,44 @@ theorem normalization_isUnramifiedAt_generic {R K L : Type*}
   have hL : Algebra.FormallyUnramified R L := Algebra.FormallyUnramified.comp R K L
   let e := (IsLocalization.algEquiv p.primeCompl (Localization.AtPrime p) L).restrictScalars R
   exact (Algebra.FormallyUnramified.iff_of_equiv e).mpr hL
+
+section IntegralGenericPoint
+
+attribute [local instance 4000] Algebra.toSMul Algebra.toModule
+
+/-- In characteristic zero, the generic point of an integral extension of domains is unramified. -/
+theorem isUnramifiedAt_bot_of_isIntegral_of_charZero {R C : Type*}
+    [CommRing R] [IsDomain R] [CharZero R] [CommRing C] [IsDomain C]
+    [Algebra R C] [Algebra.IsIntegral R C] (hinj : Function.Injective (algebraMap R C)) :
+    @Algebra.IsUnramifiedAt R C _ _ _ ⊥ Ideal.bot_prime := by
+  let K := FractionRing R
+  let L := FractionRing C
+  letI : Algebra R L := ((algebraMap C L).comp (algebraMap R C)).toAlgebra
+  letI : IsScalarTower R C L := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have hRL : Function.Injective (algebraMap R L) := (IsFractionRing.injective C L).comp hinj
+  letI : Algebra K L := (IsFractionRing.lift (K := K) hRL).toAlgebra
+  letI : IsScalarTower R K L := IsScalarTower.of_algebraMap_eq fun a =>
+    (IsFractionRing.lift_algebraMap (K := K) hRL a).symm
+  letI : CharZero K := charZero_of_injective_algebraMap (IsFractionRing.injective R K)
+  letI : Algebra.IsIntegral K L := ⟨fun x => by
+    obtain ⟨a, b, _, rfl⟩ := IsFractionRing.div_surjective (A := C) x
+    have h (c : C) : IsIntegral K (algebraMap C L c) :=
+      ((Algebra.IsIntegral.isIntegral (R := R) c).algebraMap).tower_top
+    rw [div_eq_mul_inv]
+    exact (h a).mul (h b).inv⟩
+  exact isUnramifiedAt_bot_of_fraction_extension (K := K) (L := L)
+
+end IntegralGenericPoint
+
+/-- The generic point of the integral closure in a finite separable field
+extension is unramified since its local ring is the extension field. -/
+theorem normalization_isUnramifiedAt_generic {R K L : Type*}
+    [CommRing R] [IsDomain R] [Field K] [Field L]
+    [Algebra R K] [IsFractionRing R K] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
+    [FiniteDimensional K L] [Algebra.IsSeparable K L] :
+    @Algebra.IsUnramifiedAt R (integralClosure R L) _ _ _ ⊥ Ideal.bot_prime := by
+  letI : IsFractionRing (integralClosure R L) L := integralClosure.isFractionRing_of_finite_extension K L
+  exact isUnramifiedAt_bot_of_fraction_extension (K := K) (L := L)
 
 /-- The height-one ramification pairs in a finite separable normalization
 form a finite set. Each lower prime is the contraction of the recorded upper prime. -/

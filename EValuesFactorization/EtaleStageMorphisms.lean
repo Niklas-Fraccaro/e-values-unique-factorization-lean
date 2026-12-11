@@ -13,12 +13,13 @@ namespace EValuesFactorization
 
 /-- A map from a finite type algebra into a union of increasing subalgebras
 factors through one of those subalgebras. -/
-theorem exists_stage_factor_of_finiteType
+theorem exists_factor_of_finiteType_of_monotone
     {K A D : Type*} [CommRing K] [CommRing A] [CommRing D]
     [Algebra K A] [Algebra K D] [Algebra.FiniteType K A]
-    (S : ℕ → Subalgebra K D) (hS : Monotone S)
-    (hUnion : ∀ x : D, ∃ n, x ∈ S n) (f : A →ₐ[K] D) :
-    ∃ (n : ℕ) (g : A →ₐ[K] S n), (S n).val.comp g = f := by
+    {ι : Type*} [SemilatticeSup ι] [OrderBot ι]
+    (S : ι → Subalgebra K D) (hS : Monotone S)
+    (hUnion : ∀ x : D, ∃ i, x ∈ S i) (f : A →ₐ[K] D) :
+    ∃ (i : ι) (g : A →ₐ[K] S i), (S i).val.comp g = f := by
   classical
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := K) (A := A)
   choose stage hStage using fun x : A => hUnion (f x)
@@ -32,6 +33,16 @@ theorem exists_stage_factor_of_finiteType
   change x ∈ (S n).comap f
   rw [hAdjoin]
   exact Algebra.mem_top
+
+/-- A map from a finite type algebra into a countable increasing union factors
+through one of its stages. -/
+theorem exists_stage_factor_of_finiteType
+    {K A D : Type*} [CommRing K] [CommRing A] [CommRing D]
+    [Algebra K A] [Algebra K D] [Algebra.FiniteType K A]
+    (S : ℕ → Subalgebra K D) (hS : Monotone S)
+    (hUnion : ∀ x : D, ∃ n, x ∈ S n) (f : A →ₐ[K] D) :
+    ∃ (n : ℕ) (g : A →ₐ[K] S n), (S n).val.comp g = f :=
+  exists_factor_of_finiteType_of_monotone S hS hUnion f
 
 section TensorStages
 

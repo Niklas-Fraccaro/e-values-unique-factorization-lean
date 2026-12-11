@@ -105,6 +105,23 @@ def addMonoidAlgebraProdEquiv :
     rw [hi, AddMonoidAlgebra.single_mul_single]
     simp
 
+/-- The product-coordinate equivalence sends a monomial to the corresponding
+monomial with its first coordinate in the coefficients. -/
+theorem addMonoidAlgebraProdEquiv_single (h : H) (j : J) :
+    letI : Algebra (AddMonoidAlgebra k H) (AddMonoidAlgebra k (H × J)) :=
+      (addMonoidAlgebraProdIncl k H J).toRingHom.toAlgebra
+    addMonoidAlgebraProdEquiv k H J (AddMonoidAlgebra.single (h, j) 1) =
+      algebraMap (AddMonoidAlgebra k H) (AddMonoidAlgebra (AddMonoidAlgebra k H) J)
+        (AddMonoidAlgebra.single h 1) * AddMonoidAlgebra.single j 1 := by
+  let R := AddMonoidAlgebra k H
+  let D := AddMonoidAlgebra R J
+  let f₁ : Multiplicative (H × J) →* D :=
+    (algebraMap R D).toMonoidHom.comp
+      ((AddMonoidAlgebra.of k H).comp (AddMonoidHom.fst H J).toMultiplicative'')
+  let f₂ : Multiplicative (H × J) →* D :=
+    (AddMonoidAlgebra.of R J).comp (AddMonoidHom.snd H J).toMultiplicative''
+  exact AddMonoidAlgebra.lift_of (k := k) (f₁ * f₂) (Multiplicative.ofAdd (h, j))
+
 
 
 end Product

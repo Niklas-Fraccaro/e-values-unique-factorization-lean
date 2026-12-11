@@ -52,14 +52,19 @@ theorem laurentLattice_isLocalizationAway_variables :
     have h : a = b := polynomialToLaurentLattice_injective ι R hab
     exact ⟨1, h ▸ rfl⟩
 
+omit [Fintype ι] in
+/-- Polynomial inclusion respects the Laurent coefficient embedding. -/
+theorem laurentLattice_scalarTower : IsScalarTower R P L :=
+  IsScalarTower.of_algebraMap_eq fun c => by
+    change (Finsupp.single (0 : ι →₀ ℤ) c) =
+      Finsupp.mapDomain _ (Finsupp.single (0 : ι →₀ ℕ) c)
+    rw [Finsupp.mapDomain_single, map_zero]
+
 /-- In the same finite variables, localization and the Laurent lattice
 are isomorphic over the coefficient ring. -/
 def finiteLaurentLatticeAwayEquiv : Localization.Away d ≃ₐ[R] L := by
   letI : IsLocalization.Away d L := laurentLattice_isLocalizationAway_variables
-  letI : IsScalarTower R P L := IsScalarTower.of_algebraMap_eq fun c => by
-    change (Finsupp.single (0 : ι →₀ ℤ) c) =
-      Finsupp.mapDomain _ (Finsupp.single (0 : ι →₀ ℕ) c)
-    rw [Finsupp.mapDomain_single, map_zero]
+  letI : IsScalarTower R P L := laurentLattice_scalarTower
   exact (IsLocalization.algEquiv (Submonoid.powers d) (Localization.Away d) L).restrictScalars R
 
 end Laurent
@@ -73,9 +78,10 @@ attribute [local instance 2000] Algebra.toSMul Algebra.toModule
 set_option maxHeartbeats 1000000 in
 /-- Polynomial coordinates over a finite Laurent lattice are the localization
 of a polynomial algebra at the product of the Laurent variables. -/
-theorem exists_polynomialAway_of_polynomialLaurent :
+theorem exists_polynomialAway_of_polynomialLaurent_with_denominator :
     ∃ (d : MvPolynomial (α ⊕ ι) k), d ≠ 0 ∧
-      Nonempty (Localization.Away d ≃ₐ[k] MvPolynomial α (LaurentLattice ι k)) := by
+      Nonempty (Localization.Away d ≃ₐ[k] MvPolynomial α (LaurentLattice ι k)) ∧
+      d = ∏ i : ι, MvPolynomial.X (Sum.inr i) := by
   classical
   let P := MvPolynomial ι k
   let C := MvPolynomial α k
@@ -111,7 +117,28 @@ theorem exists_polynomialAway_of_polynomialLaurent :
       (AlgEquiv.refl : C ≃ₐ[k] C)).trans
       ((MvPolynomial.algebraTensorAlgEquiv k (LaurentLattice ι k)).restrictScalars k)
   let chart := IsLocalization.algEquiv (Submonoid.powers e) (Localization.Away e) S
-  exact ⟨e, he, ⟨(chart.restrictScalars k).trans t⟩⟩
+  have hX (i : ι) : u (algebraMap P B (MvPolynomial.X i)) = MvPolynomial.X (Sum.inr i) := by
+    let v := MvPolynomial.sumAlgEquiv k α ι
+    apply v.injective
+    change v (v.symm (MvPolynomial.algebraTensorAlgEquiv k P
+      ((MvPolynomial.X i : P) ⊗ₜ[k] (1 : C)))) = v (MvPolynomial.X (Sum.inr i))
+    rw [v.apply_symm_apply, MvPolynomial.algebraTensorAlgEquiv_tmul, map_one,
+      Algebra.smul_def, mul_one]
+    have hv := AlgHom.congr_fun (MvPolynomial.sumAlgEquiv_comp_rename_inr (R := k) (S₁ := α) (S₂ := ι))
+      (MvPolynomial.X i)
+    simpa only [v, AlgHom.comp_apply, AlgEquiv.coe_algHom, MvPolynomial.rename_X,
+      IsScalarTower.toAlgHom_apply] using hv.symm
+  refine ⟨e, he, ⟨(chart.restrictScalars k).trans t⟩, ?_⟩
+  change u (algebraMap P B (∏ i : ι, MvPolynomial.X i)) = _
+  simp only [map_prod, hX]
+
+/-- Polynomial coordinates over a finite Laurent lattice are the localization
+of a polynomial algebra at a nonzero polynomial. -/
+theorem exists_polynomialAway_of_polynomialLaurent :
+    ∃ (d : MvPolynomial (α ⊕ ι) k), d ≠ 0 ∧
+      Nonempty (Localization.Away d ≃ₐ[k] MvPolynomial α (LaurentLattice ι k)) := by
+  obtain ⟨d, hd, he, _⟩ := exists_polynomialAway_of_polynomialLaurent_with_denominator (k := k) (α := α) (ι := ι)
+  exact ⟨d, hd, he⟩
 
 end Polynomial
 

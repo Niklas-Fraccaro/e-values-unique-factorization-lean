@@ -5,6 +5,18 @@ import Mathlib.RingTheory.Etale.Basic
 
 namespace EValuesFactorization
 
+/-- A nonzero element of a factorial ring is a unit if it avoids all height-one
+primes. This applies to the discriminant of a finite free normalization. -/
+theorem isUnit_of_avoids_heightOnePrimes {R : Type u} [CommRing R] [IsDomain R]
+    [UniqueFactorizationMonoid R] (a : R) (ha : a ≠ 0)
+    (h : ∀ (P : Ideal R) [P.IsPrime], P.height = 1 → a ∉ P) : IsUnit a := by
+  by_contra hn
+  obtain ⟨p, hp, hpa⟩ := WfDvdMonoid.exists_irreducible_factor hn ha
+  have hp' := UniqueFactorizationMonoid.irreducible_iff_prime.mp hp
+  let P : Ideal R := Ideal.span {p}
+  letI : P.IsPrime := (Ideal.span_singleton_prime hp'.ne_zero).mpr hp'
+  exact h P (height_span_singleton_of_prime hp') (Ideal.mem_span_singleton.mpr hpa)
+
 open scoped TensorProduct
 
 universe u

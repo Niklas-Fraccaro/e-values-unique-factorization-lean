@@ -64,6 +64,55 @@ structure ActualUpperTorsorData {A S H : Type} [CommRing A] [CommRing S] [CommRi
 attribute [instance] ActualUpperTorsorData.kernelRing ActualUpperTorsorData.kernelHopf
   ActualUpperTorsorData.kernelFinite ActualUpperTorsorData.indexFinite
 
+set_option maxHeartbeats 1300000 in
+/-- The cyclic factors for the arithmetic of an upper frame follow from
+the finite abelian kernel and the two coactions on that frame. -/
+theorem ActualUpperTorsorData.nonempty_of_compatibleFrame
+    {A S H K : Type} [CommRing A] [CommRing S] [CommRing H] [CommRing K]
+    [Algebra κ A] [Algebra κ S] [Algebra κ H] [Algebra R S] [Algebra A S]
+    [IsScalarTower κ A S] [IsAlgClosed κ] [HopfAlgebra κ K] [Module.Finite κ K]
+    (D : Derivation κ S S) (ρ : S →ₐ[κ] S ⊗[κ] H)
+    (T : AffineHopfTorsor κ A S K)
+    (hAbelian : ∀ a b : K →ₐ[κ] κ, hopfPointMul a b = hopfPointMul b a)
+    (hT : ∀ a, tensorDerivation D (T.coaction a) = T.coaction (D a))
+    {d : ℕ} (Y : (Matrix (I d) (I d) S)ˣ) (C : Matrix (I d) (I d) R)
+    (Z : (Matrix (I d) (I d) K)ˣ) (W : (Matrix (I d) (I d) H)ˣ)
+    (hGen : Algebra.adjoin κ (Set.range fun ij : I d × I d => W.val ij.1 ij.2) = ⊤)
+    (hDY : matrixDerivative D Y.val = (algebraMap R S).mapMatrix C * Y.val)
+    (hY : Y.val.map T.coaction.toRingHom =
+      Y.val.map (Algebra.TensorProduct.includeLeft : S →ₐ[κ] S ⊗[κ] K).toRingHom *
+        Z.val.map (Algebra.TensorProduct.includeRight : K →ₐ[κ] S ⊗[κ] K).toRingHom)
+    (hWY : Y.val.map ρ.toRingHom =
+      Y.val.map (Algebra.TensorProduct.includeLeft : S →ₐ[κ] S ⊗[κ] H).toRingHom *
+        W.val.map (Algebra.TensorProduct.includeRight : H →ₐ[κ] S ⊗[κ] H).toRingHom) :
+    Nonempty (ActualUpperTorsorData (A := A) D ρ) := by
+  obtain ⟨ι, hι, n, hn, hOrder, ⟨coordinateEquiv⟩⟩ :=
+    exists_muProductCoordinateAlgebra_equiv_of_abelianPoints hAbelian
+  letI : Fintype ι := hι
+  obtain ⟨splitIn, splitOut, hSplit, hTensor⟩ := exists_split_cyclic_presentation n coordinateEquiv
+  exact ⟨{
+    kernel := K
+    torsor := T
+    abelian := hAbelian
+    differential := hT
+    index := ι
+    orders := n
+    orders_gt_one := hn
+    orders_product := hOrder
+    splitIn := splitIn
+    splitOut := splitOut
+    split := hSplit
+    splitTensor := hTensor
+    rank := d
+    frame := Y
+    system := C
+    kernelMatrix := Z
+    connectedMatrix := W
+    connectedGeneration := hGen
+    equation := hDY
+    kernelEquivariance := hY
+    connectedEquivariance := hWY }⟩
+
 variable {A J H G : Type} [CommRing A] [CommRing J] [CommRing H] [CommRing G]
   [Algebra κ A] [Algebra R A] [IsScalarTower κ R A]
   [HopfAlgebra κ J] [HopfAlgebra κ H] [HopfAlgebra κ G]
@@ -155,34 +204,10 @@ theorem exists_actualUpperTorsor
     (hKernel a).symm
   have hV : ∀ a, tensorDerivation D (ρK a) = ρK (D a) :=
     coverCoaction_restrict_differential D (affineHopfCoactionOnGround U) hU r ρK hρK
-  obtain ⟨ι, hι, n, hn, hOrder, ⟨coordinateEquiv⟩⟩ :=
-    exists_muProductCoordinateAlgebra_equiv_of_abelianPoints hAbelian
-  letI : Fintype ι := hι
-  obtain ⟨splitIn, splitOut, hSplit, hTensor⟩ := exists_split_cyclic_presentation n coordinateEquiv
   letI : IsPrincipalIdealRing R := laurentPolynomial_isPrincipalIdealRing κ
   obtain ⟨d, Z, W, Y, C, _, hGen, hDY, hY, hWY⟩ := exists_absoluteCoverFrame_on_both_restrictions
     U D hU r hr s hs ρK ρ hρK hConnected
-  exact ⟨hFin, hEt, hBase, hKummer, ⟨{
-    kernel := K
-    torsor := V
-    abelian := hAbelian
-    differential := hV
-    index := ι
-    orders := n
-    orders_gt_one := hn
-    orders_product := hOrder
-    splitIn := splitIn
-    splitOut := splitOut
-    split := hSplit
-    splitTensor := hTensor
-    rank := d
-    frame := Y
-    system := C
-    kernelMatrix := Z
-    connectedMatrix := W
-    connectedGeneration := hGen
-    equation := hDY
-    kernelEquivariance := hY
-    connectedEquivariance := hWY }⟩⟩
+  exact ⟨hFin, hEt, hBase, hKummer,
+    ActualUpperTorsorData.nonempty_of_compatibleFrame D ρ V hAbelian hV Y C Z W hGen hDY hY hWY⟩
 
 end EValuesFactorization

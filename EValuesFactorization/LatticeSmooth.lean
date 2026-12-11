@@ -160,18 +160,20 @@ section BasisMaps
 
 variable {k B G ι : Type*} [CommRing k] [CommRing B] [Algebra k B] [AddCommGroup G]
 
-private def latticeMonomial (k G : Type*) [CommRing k] [AddCommGroup G] :
+/-- A lattice monomial regarded as a unit of its group algebra. -/
+def latticeMonomial (k G : Type*) [CommRing k] [AddCommGroup G] :
     Multiplicative G →* (AddMonoidAlgebra k G)ˣ :=
   (AddMonoidAlgebra.of k G).toHomUnits
 
-private def latticeBasisAlgHom (b : Basis ι ℤ G) (v : ι → Bˣ) :
+/-- The Laurent evaluation specified by the images of lattice basis monomials. -/
+def latticeBasisAlgHom (b : Basis ι ℤ G) (v : ι → Bˣ) :
     AddMonoidAlgebra k G →ₐ[k] B :=
   let φ : (ι →₀ ℤ) →+ Additive Bˣ := Finsupp.liftAddHom
     (fun i => zmultiplesHom _ (Additive.ofMul (v i)))
   AddMonoidAlgebra.lift k G B <| (Units.coeHom B).comp
     (φ.comp b.repr.toLinearMap.toAddMonoidHom).toMultiplicative''
 
-private theorem latticeBasisAlgHom_basis (b : Basis ι ℤ G) (v : ι → Bˣ) (i : ι) :
+theorem latticeBasisAlgHom_basis (b : Basis ι ℤ G) (v : ι → Bˣ) (i : ι) :
     latticeBasisAlgHom (k := k) b v (AddMonoidAlgebra.single (b i) 1) = (v i : B) := by
   rw [latticeBasisAlgHom, AddMonoidAlgebra.lift_single, one_smul]
   change ((((Finsupp.liftAddHom (fun j => zmultiplesHom _ (Additive.ofMul (v j))))
@@ -180,7 +182,8 @@ private theorem latticeBasisAlgHom_basis (b : Basis ι ℤ G) (v : ι → Bˣ) (
   change (↑(v i ^ (1 : ℤ)) : B) = (v i : B)
   rw [zpow_one]
 
-private theorem latticeAlgHom_ext_basis (b : Basis ι ℤ G)
+/-- A Laurent algebra homomorphism is determined by the lattice basis monomials. -/
+theorem latticeAlgHom_ext_basis (b : Basis ι ℤ G)
     {f g : AddMonoidAlgebra k G →ₐ[k] B}
     (h : ∀ i, f (AddMonoidAlgebra.single (b i) 1) = g (AddMonoidAlgebra.single (b i) 1)) :
     f = g := by

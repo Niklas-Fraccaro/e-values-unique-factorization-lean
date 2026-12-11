@@ -41,7 +41,9 @@ private theorem exists_polynomial_of_evaluations
     Lagrange.interpolate_apply]
   rfl
 
-private theorem polynomial_isLocalization_constants
+/-- Localizing a polynomial ring at the nonzero constants gives the
+polynomial ring over the coefficient fraction field. -/
+theorem polynomial_isLocalization_constants
     {A K : Type*} [CommRing A] [IsDomain A] [Field K]
     [Algebra A K] [IsFractionRing A K] :
     letI : Algebra A[X] K[X] := (Polynomial.mapRingHom (algebraMap A K)).toAlgebra
@@ -65,6 +67,31 @@ private theorem polynomial_isLocalization_constants
   · intro x y heq
     exact ⟨1, by rw [hf heq]⟩
 
+/-- Localizing the coefficients before taking fractions preserves the
+fraction field of the polynomial ring. -/
+theorem isFractionRing_polynomial_of_coefficient_fractionRing
+    {R K L : Type*} [CommRing R] [IsDomain R] [Field K] [Field L]
+    [Algebra R K] [IsFractionRing R K] [Algebra K[X] L] [IsFractionRing K[X] L] :
+    letI : Algebra R[X] K[X] := (Polynomial.mapRingHom (algebraMap R K)).toAlgebra
+    letI : Algebra R[X] L := ((algebraMap K[X] L).comp (algebraMap R[X] K[X])).toAlgebra
+    IsFractionRing R[X] L := by
+  let f := Polynomial.mapRingHom (algebraMap R K)
+  letI : Algebra R[X] K[X] := f.toAlgebra
+  letI : Algebra R[X] L := ((algebraMap K[X] L).comp f).toAlgebra
+  letI : IsScalarTower R[X] K[X] L := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  let M := R⁰.map (C : R →+* R[X])
+  letI : IsLocalization M K[X] := polynomial_isLocalization_constants
+  have hf : Function.Injective f :=
+    Polynomial.map_injective (algebraMap R K) (IsFractionRing.injective R K)
+  have hSub : (K[X]⁰).comap (algebraMap R[X] K[X]) = R[X]⁰ := by
+    ext p
+    change f p ∈ K[X]⁰ ↔ p ∈ R[X]⁰
+    rw [mem_nonZeroDivisors_iff_ne_zero, mem_nonZeroDivisors_iff_ne_zero, map_ne_zero_iff _ hf]
+  change IsLocalization (R[X]⁰) L
+  rw [← hSub]
+  exact IsLocalization.localization_localization_isLocalization_of_has_all_units M K[X]⁰ L
+    (fun z hz => mem_nonZeroDivisors_iff_ne_zero.mpr hz.ne_zero)
+
 /-- Polynomial extension preserves normality for algebras over an infinite
 field. The coefficients of a polynomial over the fraction field descend by
 interpolation at points of the coefficient field. -/
@@ -83,19 +110,8 @@ theorem isIntegrallyClosed_polynomial_of_infinite_field
   letI : SMul A[X] E := (inferInstance : Algebra A[X] E).toSMul
   letI : SMul K[X] E := (inferInstance : Algebra K[X] E).toSMul
   letI : IsScalarTower A[X] K[X] E := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  let M := A⁰.map (C : A →+* A[X])
-  letI : IsLocalization M K[X] := polynomial_isLocalization_constants
-  have hf : Function.Injective f :=
-    Polynomial.map_injective (algebraMap A K) (IsFractionRing.injective A K)
-  have hSub : (K[X]⁰).comap (algebraMap A[X] K[X]) = A[X]⁰ := by
-    ext p
-    change f p ∈ K[X]⁰ ↔ p ∈ A[X]⁰
-    rw [mem_nonZeroDivisors_iff_ne_zero, mem_nonZeroDivisors_iff_ne_zero, map_ne_zero_iff _ hf]
-  letI : IsFractionRing A[X] E := by
-    change IsLocalization (A[X]⁰) E
-    rw [← hSub]
-    exact IsLocalization.localization_localization_isLocalization_of_has_all_units M K[X]⁰ E
-      (fun z hz => mem_nonZeroDivisors_iff_ne_zero.mpr hz.ne_zero)
+  letI : IsFractionRing A[X] E :=
+    isFractionRing_polynomial_of_coefficient_fractionRing (K := K)
   apply (isIntegrallyClosed_iff E).mpr
   intro z hz
   letI : UniqueFactorizationMonoid K[X] := Polynomial.uniqueFactorizationMonoid

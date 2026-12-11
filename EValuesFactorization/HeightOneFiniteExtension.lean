@@ -74,6 +74,15 @@ theorem isDVR_of_finite_normal_liesOver
     isIntegrallyClosed_of_isLocalization Dq q.primeCompl q.primeCompl_le_nonZeroDivisors
   exact isDVR_at_height_one_of_local_properties q (height_one_of_liesOver_integral hinj p q hp)
 
+theorem normalization_algebraMap_injective
+    {R K L : Type*} [CommRing R] [IsDomain R] [Field K] [Field L]
+    [Algebra R K] [IsFractionRing R K] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
+    : Function.Injective (algebraMap R (integralClosure R L)) := by
+  intro a b he
+  have hab : algebraMap R L a = algebraMap R L b := congrArg Subtype.val he
+  rw [IsScalarTower.algebraMap_apply R K L, IsScalarTower.algebraMap_apply R K L] at hab
+  exact IsFractionRing.injective R K ((algebraMap K L).injective hab)
+
 /-- In a finite normalization, every upper prime over a height-one DVR gives a DVR of
 the extension field, using its original embeddings. -/
 theorem normalization_isDVR_liesOver
@@ -85,12 +94,7 @@ theorem normalization_isDVR_liesOver
     IsDiscreteValuationRing (Localization.AtPrime q) := by
   let D := integralClosure R L
   letI : IsIntegrallyClosed D := integralClosure.isIntegrallyClosedOfFiniteExtension K
-  have hinj : Function.Injective (algebraMap R D) := by
-    intro a b he
-    have hab : algebraMap R L a = algebraMap R L b := congrArg Subtype.val he
-    rw [IsScalarTower.algebraMap_apply R K L, IsScalarTower.algebraMap_apply R K L] at hab
-    exact IsFractionRing.injective R K ((algebraMap K L).injective hab)
-  exact isDVR_of_finite_normal_liesOver hinj p q hp
+  exact isDVR_of_finite_normal_liesOver (normalization_algebraMap_injective (K := K)) p q hp
 
 end
 

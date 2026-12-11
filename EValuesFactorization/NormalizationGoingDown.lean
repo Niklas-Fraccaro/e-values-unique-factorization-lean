@@ -9,7 +9,7 @@ import Mathlib.RingTheory.Ideal.Height
 namespace EValuesFactorization
 
 private theorem normalization_hasGoingDown_of_galois_overfield
-    {R K L M : Type*} [CommRing R] [IsDomain R] [IsNoetherianRing R]
+    {R K L M : Type*} [CommRing R] [IsDomain R]
     [IsIntegrallyClosed R] [Field K] [Field L] [Field M]
     [Algebra R K] [IsFractionRing R K] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
     [Algebra K M] [Algebra L M] [Algebra R M]
@@ -30,8 +30,6 @@ private theorem normalization_hasGoingDown_of_galois_overfield
   letI : IsScalarTower R D C := IsScalarTower.of_algHom ι
   letI : Algebra.IsIntegral D C := ⟨fun x => (IsIntegralClosure.isIntegral R M x).tower_top⟩
   letI : IsFractionRing C M := integralClosure.isFractionRing_of_finite_extension K M
-  letI : IsIntegrallyClosed C := integralClosure.isIntegrallyClosedOfFiniteExtension K
-  letI : Module.Finite R C := IsIntegralClosure.finite R K M C
   have hι : Function.Injective (algebraMap D C) := fun _ _ h =>
     Subtype.ext (f.injective (congrArg Subtype.val h))
   have hRM : Function.Injective (algebraMap R M) := by
@@ -54,19 +52,22 @@ private theorem normalization_hasGoingDown_of_galois_overfield
   obtain ⟨Q₀, hP₀Q₀, hQ₀, hQ₀over⟩ :=
     Ideal.exists_ideal_over_prime_of_isIntegral_of_isPrime q P₀ (hPover ▸ hpQ.le)
   letI : Q₀.LiesOver q := ⟨hQ₀over.symm⟩
-  obtain ⟨σ, hσ⟩ := Ideal.exists_map_eq_of_isGalois q Q₀ Q₁ K M
+  letI : Finite (C ≃ₐ[R] C) := Finite.of_equiv (M ≃ₐ[K] M) (galRestrict R K M C).toEquiv
+  letI : Algebra.IsInvariant R C (C ≃ₐ[R] C) := Algebra.isInvariant_of_isGalois' R K M C
+  obtain ⟨σ, hσ⟩ := Algebra.IsInvariant.exists_smul_of_under_eq R C (C ≃ₐ[R] C)
+    Q₀ Q₁ ((Ideal.over_def Q₀ q).symm.trans (Ideal.over_def Q₁ q))
   let P₁ := P₀.map σ
   letI : P₁.IsPrime := Ideal.map_isPrime_of_equiv σ (I := P₀)
   letI : P₁.LiesOver p := Ideal.map_equiv_liesOver P₀ p σ
   refine ⟨P₁.comap ι, ?_, P₁.comap_isPrime ι, Ideal.comap_liesOver P₁ p ι⟩
-  have hle : P₁ ≤ Q₁ := hσ ▸ Ideal.map_mono (f := σ.toRingEquiv.toRingHom) hP₀Q₀
+  have hle : P₁ ≤ Q₁ := hσ.symm ▸ Ideal.map_mono (f := σ.toRingEquiv.toRingHom) hP₀Q₀
   exact hQover ▸ Ideal.comap_mono (f := ι.toRingHom) hle
 
-/-- The integral closure of a Noetherian normal domain in a finite separable
+/-- The integral closure of a normal domain in a finite separable
 extension has going-down. The Galois closure moves a lifted prime to the
 prescribed prime before contraction. -/
 theorem normalization_hasGoingDown
-    {R K L : Type*} [CommRing R] [IsDomain R] [IsNoetherianRing R]
+    {R K L : Type*} [CommRing R] [IsDomain R]
     [IsIntegrallyClosed R] [Field K] [Field L] [Algebra R K] [IsFractionRing R K]
     [Algebra K L] [Algebra R L] [IsScalarTower R K L]
     [FiniteDimensional K L] [Algebra.IsSeparable K L] :
@@ -148,9 +149,9 @@ theorem height_eq_of_integral_hasGoingDown {R S : Type*} [CommRing R] [CommRing 
     (Algebra.IsIntegral.isIntegral (R := R) x)
 
 /-- Every prime of a finite separable normalization has the same height as
-its contraction to the Noetherian normal base. -/
+its contraction to the normal base. -/
 theorem normalization_height_eq
-    {R K L : Type*} [CommRing R] [IsDomain R] [IsNoetherianRing R]
+    {R K L : Type*} [CommRing R] [IsDomain R]
     [IsIntegrallyClosed R] [Field K] [Field L] [Algebra R K] [IsFractionRing R K]
     [Algebra K L] [Algebra R L] [IsScalarTower R K L]
     [FiniteDimensional K L] [Algebra.IsSeparable K L]
@@ -162,7 +163,7 @@ theorem normalization_height_eq
 /-- The two local rings of a prime pair in the normalization have equal
 Krull dimension, as required in the purity criterion. -/
 theorem normalization_localDimension_eq
-    {R K L : Type*} [CommRing R] [IsDomain R] [IsNoetherianRing R]
+    {R K L : Type*} [CommRing R] [IsDomain R]
     [IsIntegrallyClosed R] [Field K] [Field L] [Algebra R K] [IsFractionRing R K]
     [Algebra K L] [Algebra R L] [IsScalarTower R K L]
     [FiniteDimensional K L] [Algebra.IsSeparable K L]

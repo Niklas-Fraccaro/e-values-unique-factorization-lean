@@ -11,7 +11,7 @@ open scoped TensorProduct nonZeroDivisors
 /-- Every element of the tensor of the two localized algebras admits a common
 denominator from the left algebra. Denominators of the right algebra come from
 the common scalar ring and hence also clear in the left factor. -/
-private theorem tensor_denominator
+theorem tensor_denominator
     {R B C J L : Type*} [CommRing R] [CommRing B] [IsDomain B]
     [CommRing C] [CommRing J] [CommRing L]
     [Algebra R B] [Algebra R C] [Algebra R J] [Algebra R L]

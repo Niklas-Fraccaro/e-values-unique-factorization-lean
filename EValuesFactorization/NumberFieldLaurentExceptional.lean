@@ -1,3 +1,4 @@
+import EValuesFactorization.LaurentCoefficientDerivation
 import EValuesFactorization.NumberFieldLaurentEulerRadius
 import EValuesFactorization.PadicExceptionalEulerRadius
 
@@ -15,31 +16,50 @@ variable {K : Type*} [Field K] [NumberField K] {d : ℕ}
 set_option maxHeartbeats 1400000 in
 /-- Every finite completion has positive ordinary radius for the original
 regular-singular Laurent prefactor and its inverse. -/
-theorem finitePlace_laurent_ordinaryRadius_pos_of_cleared_euler
-    (v : FinitePlace K) (T : K[X]) (U : Matrix (Fin d) (Fin d) K[X])
+theorem finitePlace_laurent_ordinaryRadius_pos_of_cleared_euler_of_laurentNumerator
+    (v : FinitePlace K) (T : K[X]) (U : Matrix (Fin d) (Fin d) (LaurentPolynomial K))
     (hT₀ : T.coeff 0 ≠ 0) (Y : (Matrix (Fin d) (Fin d) K⸨X⸩)ˣ)
     (M : Matrix (Fin d) (Fin d) K)
     (hY : let Y₀ : Matrix (Fin d) (Fin d) K⸨X⸩ := Y
       algebraMap K[X] K⸨X⸩ T • (Y₀.map laurentEuler + Y₀ * (HahnSeries.C : K →+* K⸨X⸩).mapMatrix M) =
-        (algebraMap K[X] K⸨X⸩).mapMatrix U * Y₀)
+        laurentPolynomialToSeries.toRingHom.mapMatrix U * Y₀)
     (hSplit : M.charpoly.Splits (RingHom.id K))
     (hRat : ∀ a ∈ M.charpoly.roots, ∃ q : ℚ, (q : K) = a) :
     0 < numberFieldLaurentOrdinaryRadius Y v := by
   let F := FinitePlacePadicCompletion v
   let f := finitePlacePadicEmbedding v
   let Tᵥ := T.map f
-  let Uᵥ := (Polynomial.mapRingHom f).mapMatrix U
+  let Uᵥ := (mapLaurentPolynomialCoefficients f).mapMatrix U
   let Mᵥ := f.mapMatrix M
   let Yᵥ := finitePlaceLaurentUnit v Y
   let Y₀ : Matrix (Fin d) (Fin d) F⸨X⸩ := Yᵥ
   let φ := (ofPowerSeries ℤ F).mapMatrix (m := Fin d)
   let ψ := (laurentPolynomialToSeries (k := F)).toRingHom.mapMatrix (m := Fin d)
+  let e := laurentSeriesMap f
+  let E := e.mapMatrix (m := Fin d)
+  have hTMap : e (algebraMap K[X] K⸨X⸩ T) = ofPowerSeries ℤ F (Tᵥ : F⟦X⟧) :=
+    (laurentSeriesMap_polynomial f T).trans (Polynomial.algebraMap_hahnSeries_apply ℤ Tᵥ)
+  have hEulerMap : E (Y.val.map laurentEuler) = Y₀.map laurentEuler :=
+    Matrix.ext fun i j => laurentSeriesMap_euler f (Y.val i j)
+  have hM : E ((HahnSeries.C : K →+* K⸨X⸩).mapMatrix M) =
+      (HahnSeries.C : F →+* F⸨X⸩).mapMatrix Mᵥ :=
+    Matrix.ext fun i j => laurentSeriesMap_C f (M i j)
+  have hU : E (laurentPolynomialToSeries.toRingHom.mapMatrix U) = ψ Uᵥ := by
+    apply Matrix.ext
+    intro i j
+    change e (laurentPolynomialToSeries (U i j)) =
+      laurentPolynomialToSeries (mapLaurentPolynomialCoefficients f (U i j))
+    ext n
+    simp only [e, laurentSeriesMap_coeff, laurentPolynomialToSeries_coeff,
+      mapLaurentPolynomialCoefficients_apply]
+  have hSmul (x : K⸨X⸩) (A : Matrix (Fin d) (Fin d) K⸨X⸩) :
+      E (x • A) = e x • E A := Matrix.ext fun i j => e.map_mul x (A i j)
   have hEq : ofPowerSeries ℤ F (Tᵥ : F⟦X⟧) •
       (Y₀.map laurentEuler + Y₀ * (HahnSeries.C : F →+* F⸨X⸩).mapMatrix Mᵥ) =
-      ((ofPowerSeries ℤ F).comp Polynomial.coeToPowerSeries.ringHom).mapMatrix Uᵥ * Y₀ := by
-    have h := map_clearedLaurentEuler_equation f T U _ M 0 (by
-      simpa only [single_zero_one, one_smul] using hY)
-    simpa only [single_zero_one, one_smul] using h
+      ψ Uᵥ * Y₀ := by
+    have h := congrArg E hY
+    rw [hSmul, hTMap, E.map_add, E.map_mul, E.map_mul, hEulerMap, hM, hU] at h
+    exact h
   have hTᵥ : Tᵥ.coeff 0 ≠ 0 := by
     change (T.map f).coeff 0 ≠ 0
     rw [Polynomial.coeff_map, map_ne_zero_iff f f.injective]
@@ -49,7 +69,8 @@ theorem finitePlace_laurent_ordinaryRadius_pos_of_cleared_euler
     obtain ⟨a, ha, rfl⟩ := exists_charpoly_root_of_mem_map f M hSplit hx
     obtain ⟨q, rfl⟩ := hRat a ha
     exact ⟨q, (map_ratCast f q).symm⟩
-  obtain ⟨L, U', Z, hZ₀, hFactor, hZ, _⟩ := exists_normalized_clearedLaurentEuler_equation Tᵥ Uᵥ Yᵥ Mᵥ hEq
+  obtain ⟨L, U', Z, hZ₀, hFactor, hZ, _⟩ :=
+    exists_normalized_clearedLaurentEuler_equation_of_laurentNumerator Tᵥ Uᵥ Yᵥ Mᵥ hEq
   obtain ⟨G, hRadG, hRadZ, hEuler⟩ := exists_positive_radii_of_cleared_rational_eulerReduction
     (finitePlaceRationalPrime v) Tᵥ U' hTᵥ Z Mᵥ hZ₀ hZ hSplitᵥ hRatᵥ
   have hDet : PowerSeries.constantCoeff F Z.det ≠ 0 := by
@@ -93,5 +114,23 @@ theorem finitePlace_laurent_ordinaryRadius_pos_of_cleared_euler
   have hFin : min 1 (min (matrixPowerSeriesRadius Z) (matrixPowerSeriesRadius W)) ≠ ⊤ :=
     ((min_le_left (1 : ℝ≥0∞) _).trans_lt ENNReal.one_lt_top).ne
   exact ENNReal.toReal_pos hPos.ne' hFin
+
+/-- Positivity for the special case of a polynomial Euler numerator. -/
+theorem finitePlace_laurent_ordinaryRadius_pos_of_cleared_euler
+    (v : FinitePlace K) (T : K[X]) (U : Matrix (Fin d) (Fin d) K[X])
+    (hT₀ : T.coeff 0 ≠ 0) (Y : (Matrix (Fin d) (Fin d) K⸨X⸩)ˣ)
+    (M : Matrix (Fin d) (Fin d) K)
+    (hY : let Y₀ : Matrix (Fin d) (Fin d) K⸨X⸩ := Y
+      algebraMap K[X] K⸨X⸩ T • (Y₀.map laurentEuler + Y₀ * (HahnSeries.C : K →+* K⸨X⸩).mapMatrix M) =
+        (algebraMap K[X] K⸨X⸩).mapMatrix U * Y₀)
+    (hSplit : M.charpoly.Splits (RingHom.id K))
+    (hRat : ∀ a ∈ M.charpoly.roots, ∃ q : ℚ, (q : K) = a) :
+    0 < numberFieldLaurentOrdinaryRadius Y v := by
+  have hU : laurentPolynomialToSeries.toRingHom.mapMatrix (Polynomial.toLaurent.mapMatrix U) =
+      (algebraMap K[X] K⸨X⸩).mapMatrix U :=
+    Matrix.ext fun i j =>
+      RingHom.congr_fun (laurentPolynomialToSeries_comp_toLaurent (K := K)) (U i j)
+  exact finitePlace_laurent_ordinaryRadius_pos_of_cleared_euler_of_laurentNumerator
+    v T (Polynomial.toLaurent.mapMatrix U) hT₀ Y M (by rwa [hU]) hSplit hRat
 
 end EValuesFactorization
