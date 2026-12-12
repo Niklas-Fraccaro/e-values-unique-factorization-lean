@@ -49,8 +49,8 @@ private theorem numerator_factorialPoleLaurentTaylor {u : WidePunctured} {f : �
 set_option maxHeartbeats 3200000 in
 set_option synthInstance.maxHeartbeats 140000 in
 /-- Reverse radius implication for any finite family of actual Laurent
-E-functions. All members use one coefficient field; taking the minimum
-of their radii preserves the strict and broad arithmetic bounds. -/
+E-functions. Their radii over one common coefficient field give the strict
+and broad arithmetic bounds. -/
 theorem exists_radiusBudget_of_finiteLaurentFamily {I : Type*} [Fintype I] (u : I → WidePunctured)
     (strict : Prop) (hStrict : strict → ∀ i, HasStrictNumerator (u i).val)
     (F₀ : IntermediateField ℚ κ) [NumberField F₀] :

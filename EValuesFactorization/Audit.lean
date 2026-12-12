@@ -1428,6 +1428,7 @@ run_cmd do
     ``exists_ranked_kummerTwistedSourceFrame,
     ``fourierOrdinaryRadiusDefectBudget_of_common_radius,
     ``fourierOrdinaryRadiusDefectBudget_of_finite_min,
+    ``exists_equivariantAbelianCoverArithmetic_of_laurentEmbedding,
     ``exists_radiusBudget_of_realizedLaurentUnit,
     ``exists_rationalMatrix_diagonal_add_nilpotent,
     ``laurentPrefactor_and_inverse_realization_of_rational_formalGauges,
