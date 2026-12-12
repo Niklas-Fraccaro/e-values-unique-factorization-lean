@@ -22,13 +22,10 @@ theorem matrixLaurentRadius_ofPowerSeries (A : Matrix ι ι K⟦X⟧) :
   rw [laurentPowerTail, PowerSeries.coeff_mk, zero_add, ofPowerSeries_apply_coeff]
 
 omit [Fintype ι] [DecidableEq ι] in
-theorem matrixLaurentRadius_single_smul (m : ℤ) (A : Matrix ι ι K⸨X⸩) :
-    matrixLaurentRadius (single m (1 : K) • A) = matrixLaurentRadius A := by
-  unfold matrixLaurentRadius matrixPowerSeriesRadius
-  refine congrArg iInf (funext fun i => congrArg iInf (funext fun j => ?_))
-  change powerSeriesRadius (laurentPowerTail (single m (1 : K) * A i j) 0) =
-    powerSeriesRadius (laurentPowerTail (A i j) 0)
-  have h : laurentPowerTail (single m (1 : K) * A i j) 0 = laurentPowerTail (A i j) (-m) := by
+theorem powerSeriesRadius_laurentPowerTail_shift (m : ℤ) (f : K⸨X⸩) :
+    powerSeriesRadius (laurentPowerTail (single m (1 : K) * f) 0) =
+      powerSeriesRadius (laurentPowerTail f 0) := by
+  have h : laurentPowerTail (single m (1 : K) * f) 0 = laurentPowerTail f (-m) := by
     apply PowerSeries.ext
     intro n
     simp only [laurentPowerTail, PowerSeries.coeff_mk, zero_add]
@@ -36,6 +33,13 @@ theorem matrixLaurentRadius_single_smul (m : ℤ) (A : Matrix ι ι K⸨X⸩) :
     congr 1
     omega
   rw [h, powerSeriesRadius_laurentPowerTail]
+
+omit [Fintype ι] [DecidableEq ι] in
+theorem matrixLaurentRadius_single_smul (m : ℤ) (A : Matrix ι ι K⸨X⸩) :
+    matrixLaurentRadius (single m (1 : K) • A) = matrixLaurentRadius A := by
+  unfold matrixLaurentRadius
+  exact congrArg iInf (funext fun i => congrArg iInf (funext fun j =>
+    powerSeriesRadius_laurentPowerTail_shift m (A i j)))
 
 theorem laurentPolynomialToSeries_comp_toLaurent {K : Type*} [Field K] :
     laurentPolynomialToSeries.toRingHom.comp (Polynomial.toLaurent (R := K)) =

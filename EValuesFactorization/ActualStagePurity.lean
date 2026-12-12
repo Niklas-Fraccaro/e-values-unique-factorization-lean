@@ -1,4 +1,5 @@
 import EValuesFactorization.BigCellPurity
+import EValuesFactorization.BigCellLocalizationPurity
 import EValuesFactorization.ExponentialStageBigCell
 import EValuesFactorization.ValueCountability
 import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
@@ -67,6 +68,20 @@ theorem FiniteValueStageTower.stage_heightOnePurity
   letI : Algebra.FiniteType k (T.stage n) := T.stage_finiteType F.factor_geometricallyFactorial n
   exact (T.stage_hasLaurentBigCell n).heightOnePurity_of_transitivePointAutomorphisms
     (T.stage_transitivePointAutomorphisms n)
+
+set_option maxHeartbeats 1550000 in
+/-- Purity holds on every localization of an original finite value stage at
+nonzero denominators. -/
+theorem FiniteValueStageTower.stage_heightOnePurity_localization
+    {E C J S : Type} [CommRing E] [IsDomain E] [CommRing C] [Algebra k E] [Algebra k C]
+    {e : ValueStageChart k B E C J} {F : SemisimpleTensorCoordinates k C}
+    (T : FiniteValueStageTower e F.factor) (n : ℕ)
+    [CommRing S] [IsDomain S] [Algebra (T.stage n) S]
+    (M : Submonoid (T.stage n)) [IsLocalization M S] (hM : M ≤ nonZeroDivisors (T.stage n)) :
+    HeightOnePurityForFiniteNormalDomains S := by
+  letI : Algebra.FiniteType k (T.stage n) := T.stage_finiteType F.factor_geometricallyFactorial n
+  exact (T.stage_hasLaurentBigCell n).heightOnePurity_localization
+    (T.stage_transitivePointAutomorphisms n) M hM
 
 end
 

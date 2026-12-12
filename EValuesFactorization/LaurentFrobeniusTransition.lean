@@ -77,20 +77,19 @@ theorem exists_laurentPolynomial_matrix_of_euler_intertwiner
 
 omit [CharZero K] in
 private theorem frobenius_transition_euler (A : Matrix ι ι K⸨X⸩) (L R : Matrix ι ι K)
-    (Y Z : (Matrix ι ι K⸨X⸩)ˣ)
+    (Y : (Matrix ι ι K⸨X⸩)ˣ) (Z : Matrix ι ι K⸨X⸩)
     (hY : (Y : Matrix ι ι K⸨X⸩).map laurentEuler =
       A * (Y : Matrix ι ι K⸨X⸩) - (Y : Matrix ι ι K⸨X⸩) * (algebraMap K K⸨X⸩).mapMatrix L)
-    (hZ : (Z : Matrix ι ι K⸨X⸩).map laurentEuler =
-      A * (Z : Matrix ι ι K⸨X⸩) - (Z : Matrix ι ι K⸨X⸩) * (algebraMap K K⸨X⸩).mapMatrix R) :
-    (↑(Y⁻¹ * Z) : Matrix ι ι K⸨X⸩).map laurentEuler =
-      (algebraMap K K⸨X⸩).mapMatrix L * (↑(Y⁻¹ * Z) : Matrix ι ι K⸨X⸩) -
-        (↑(Y⁻¹ * Z) : Matrix ι ι K⸨X⸩) * (algebraMap K K⸨X⸩).mapMatrix R := by
-  let H : Matrix ι ι K⸨X⸩ := ↑(Y⁻¹ * Z)
+    (hZ : Z.map laurentEuler = A * Z - Z * (algebraMap K K⸨X⸩).mapMatrix R) :
+    ((Y⁻¹).val * Z).map laurentEuler =
+      (algebraMap K K⸨X⸩).mapMatrix L * ((Y⁻¹).val * Z) -
+        ((Y⁻¹).val * Z) * (algebraMap K K⸨X⸩).mapMatrix R := by
+  let H : Matrix ι ι K⸨X⸩ := (Y⁻¹).val * Z
   have hProd : (Y : Matrix ι ι K⸨X⸩) * H = Z := by
-    change (↑(Y * (Y⁻¹ * Z)) : Matrix ι ι K⸨X⸩) = Z
-    rw [← mul_assoc, mul_inv_cancel, one_mul]
+    exact Y.mul_inv_cancel_left Z
   have hd := euler_laurentMatrix_mul (Y : Matrix ι ι K⸨X⸩) H
   rw [hProd, hY, hZ] at hd
+  change H.map laurentEuler = (algebraMap K K⸨X⸩).mapMatrix L * H - H * (algebraMap K K⸨X⸩).mapMatrix R
   apply Y.isUnit.mul_left_cancel
   calc
     (Y : Matrix ι ι K⸨X⸩) * H.map laurentEuler =
@@ -98,6 +97,19 @@ private theorem frobenius_transition_euler (A : Matrix ι ι K⸨X⸩) (L R : Ma
           (A * (Y : Matrix ι ι K⸨X⸩) - (Y : Matrix ι ι K⸨X⸩) * (algebraMap K K⸨X⸩).mapMatrix L) * H :=
       eq_sub_of_add_eq' hd.symm
     _ = _ := by rw [← hProd]; noncomm_ring
+
+/-- A solution matrix relative to a constant Euler residue has finite
+Laurent coordinates in an invertible Frobenius frame of the same system. -/
+theorem exists_laurentPolynomial_frobeniusCoordinates
+    (A : Matrix ι ι K⸨X⸩) (L R : Matrix ι ι K)
+    (Y : (Matrix ι ι K⸨X⸩)ˣ) (Z : Matrix ι ι K⸨X⸩)
+    (hY : Y.val.map laurentEuler = A * Y.val - Y.val * (algebraMap K K⸨X⸩).mapMatrix L)
+    (hZ : Z.map laurentEuler = A * Z - Z * (algebraMap K K⸨X⸩).mapMatrix R) :
+    ∃ P : Matrix ι ι (LaurentPolynomial K), Z =
+      Y.val * (laurentPolynomialToSeries (k := K)).toRingHom.mapMatrix P := by
+  obtain ⟨P, hP⟩ := exists_laurentPolynomial_matrix_of_euler_intertwiner L R _
+    (frobenius_transition_euler A L R Y Z hY hZ)
+  exact ⟨P, by rw [hP]; exact (Y.mul_inv_cancel_left Z).symm⟩
 
 /-- Two invertible Laurent Frobenius prefactors for the same differential
 system differ by an invertible Laurent polynomial matrix over their coefficient field. -/
@@ -123,8 +135,8 @@ theorem exists_laurentPolynomial_frobeniusTransition
     change (↑((U⁻¹ * V) * (V⁻¹ * U)) : Matrix ι ι K⸨X⸩) = ↑(1 : (Matrix ι ι K⸨X⸩)ˣ)
     congr 1
     rw [mul_assoc, ← mul_assoc V, mul_inv_cancel, one_mul, inv_mul_cancel]
-  have hPQ : P * Q = 1 := hF (by rw [map_mul, map_one, hP, hQ, hCancel Y Z])
-  have hQP : Q * P = 1 := hF (by rw [map_mul, map_one, hQ, hP, hCancel Z Y])
+  have hPQ : P * Q = 1 := hF (by rw [map_mul, map_one, hP, hQ]; exact hCancel Y Z)
+  have hQP : Q * P = 1 := hF (by rw [map_mul, map_one, hQ, hP]; exact hCancel Z Y)
   exact ⟨⟨P, Q, hPQ, hQP⟩, Units.ext hP⟩
 
 end EValuesFactorization

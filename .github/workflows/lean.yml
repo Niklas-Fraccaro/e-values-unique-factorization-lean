@@ -8,6 +8,7 @@ permissions:
 
 jobs:
   verify:
+    name: Build and audit
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -22,14 +23,21 @@ jobs:
           lint: 'false'
           use-github-cache: 'false'
           use-mathlib-cache: 'true'
-      - name: Build and audit
+
+      - name: Build the library and check axioms
         shell: bash
         run: |
           set -o pipefail
+          lean --version
           log="$RUNNER_TEMP/e-values-factorization.log"
           ./build.sh build EValuesFactorization +EValuesFactorization.Audit 2>&1 | tee "$log"
           if grep -F "declaration uses 'sorry'" "$log"; then
             exit 1
           fi
-          grep -F 'Checked the axioms of' "$log"
+          audit=$(grep -oE 'Checked the axioms of [0-9]+ declarations\.' "$log")
           git diff --exit-code -- lean-toolchain lake-manifest.json
+          {
+            printf '## Lean verification\n\n'
+            printf 'Commit `%s` passed with `%s`.\n\n' "$GITHUB_SHA" "$(cat lean-toolchain)"
+            printf '%s\n' "$audit"
+          } >> "$GITHUB_STEP_SUMMARY"

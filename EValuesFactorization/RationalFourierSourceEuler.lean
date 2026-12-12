@@ -126,4 +126,81 @@ theorem rationalFourierSourcePrefactor_laurentEuler
       Polynomial.finset_sum_coeff, Polynomial.coeff_C_mul, hZero', hOne'] using h
   rwa [mul_comm (C (a j)), add_right_comm, add_assoc] at hCoeff
 
+set_option maxHeartbeats 1650000 in
+/-- The origin Euler equation of a Laurent prefactor supplies the full
+Fourier source equation after adjoining the finite logarithmic exponential. -/
+theorem rationalFourierSource_of_laurentEuler
+    (A : Matrix ι ι (LaurentPolynomial K)) (a : ι → K) (Y : Matrix ι ι S)
+    (N : Matrix ι ι K) (hN : IsNilpotent N) (hComm : Commute N (Matrix.diagonal a))
+    (hY : Y.map laurentEuler + Y * C.mapMatrix (Matrix.diagonal a + N) =
+      laurentPolynomialToSeries.toRingHom.mapMatrix ((LaurentPolynomial.T 1 : LaurentPolynomial K) • Aᵀ) * Y) :
+    let p := Y.map Polynomial.C * finiteLogMatrixExponential (C.mapMatrix N)
+    ∀ j i, generalizedLogOrdinaryDerivative (a j) (logPolynomialToCoefficientSeries (p i j)) =
+      ((fun l => logPolynomialToCoefficientSeries (p l j)) ᵥ* A.map logLaurentPolynomialEmbedding) i := by
+  let p := Y.map Polynomial.C * finiteLogMatrixExponential (C.mapMatrix N)
+  let D : Matrix ι ι S := (C : K →+* S).mapMatrix (Matrix.diagonal a)
+  let B : Matrix ι ι S :=
+    laurentPolynomialToSeries.toRingHom.mapMatrix ((LaurentPolynomial.T 1 : LaurentPolynomial K) • Aᵀ)
+  let R (n : ℕ) : Matrix ι ι S := (C : K →+* S).mapMatrix ((n.factorial : K)⁻¹ • N ^ n)
+  have hCoeff (n : ℕ) (i j : ι) : (p i j).coeff n = (Y * R n) i j :=
+    congrArg (fun Q : Matrix ι ι S => Q i j) (sourceLogFrame_coeff_of_finiteLogMatrixExponential Y N hN n)
+  have hD : D = Matrix.diagonal (fun j => C (a j)) := Matrix.diagonal_map (map_zero C)
+  have hB (i j : ι) : B i j = single (1 : ℤ) 1 * laurentPolynomialToSeries (A j i) := by
+    change laurentPolynomialToSeries (LaurentPolynomial.T 1 * A j i) = _
+    rw [map_mul, show laurentPolynomialToSeries (LaurentPolynomial.T 1 : LaurentPolynomial K) =
+      single (1 : ℤ) 1 from laurentPolynomialToSeries_single 1 1]
+  have hDerivative (n : ℕ) : (Y * R n).map laurentEuler = Y.map laurentEuler * R n := by
+    apply Matrix.ext
+    intro i j
+    change laurentEulerLinear (k := K) (∑ l, Y i l * C (((n.factorial : K)⁻¹ • N ^ n) l j)) = _
+    simp only [map_sum, laurentEulerLinear_apply, laurentEuler_mul,
+      Matrix.mul_apply, Matrix.map_apply, RingHom.mapMatrix_apply, R]
+    apply Finset.sum_congr rfl
+    intro l _
+    have hc (x : K) : laurentEuler (C x) = 0 := by
+      simpa only [laurentEulerDerivation_apply, LaurentSeries.algebraMap_apply] using
+        (laurentEulerDerivation (k := K)).map_algebraMap x
+    rw [hc, mul_zero, add_zero]
+  have hDR (n : ℕ) : Commute D (R n) := (hComm.symm.pow_right n).smul_right
+    ((n.factorial : K)⁻¹) |>.map C.mapMatrix
+  have hNext (n : ℕ) : ((n + 1 : ℕ) : S) • R (n + 1) = C.mapMatrix N * R n := by
+    let m : K := (n + 1 : ℕ)
+    have hm : m ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
+    have hScalar : m * (((n + 1).factorial : ℕ) : K)⁻¹ = (n.factorial : K)⁻¹ := by
+      rw [Nat.factorial_succ, Nat.cast_mul, mul_inv_rev]
+      change m * ((n.factorial : K)⁻¹ * m⁻¹) = _
+      rw [mul_left_comm, mul_inv_cancel₀ hm, mul_one]
+    have hMatrix : m • ((((n + 1).factorial : ℕ) : K)⁻¹ • N ^ (n + 1)) =
+        N * ((n.factorial : K)⁻¹ • N ^ n) := by
+      rw [smul_smul, hScalar, pow_succ', Matrix.mul_smul]
+    have hMap (c : K) (T : Matrix ι ι K) : (C : K →+* S).mapMatrix (c • T) =
+        (C : K →+* S) c • (C : K →+* S).mapMatrix T := by
+      ext i j : 1
+      simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, map_mul]
+    simpa only [R, hMap, map_natCast, map_mul, m] using
+      congrArg (fun T : Matrix ι ι K => (C : K →+* S).mapMatrix T) hMatrix
+  have hEq (n : ℕ) : (Y * R n).map laurentEuler + ((n + 1 : ℕ) : S) • (Y * R (n + 1)) +
+      (Y * R n) * D = B * (Y * R n) := by
+    rw [hDerivative, ← Matrix.mul_smul, hNext]
+    have hY' : Y.map laurentEuler + Y * C.mapMatrix N + Y * D = B * Y := by
+      simpa only [D, B, map_add, Matrix.mul_add, add_left_comm, add_comm, add_assoc] using hY
+    calc
+      _ = (Y.map laurentEuler + Y * C.mapMatrix N + Y * D) * R n := by
+        simp only [add_mul, mul_assoc, (hDR n).eq]
+      _ = _ := by rw [hY', mul_assoc]
+  change ∀ j i, generalizedLogOrdinaryDerivative (a j) (logPolynomialToCoefficientSeries (p i j)) =
+    ((fun l => logPolynomialToCoefficientSeries (p l j)) ᵥ* A.map logLaurentPolynomialEmbedding) i
+  intro j i
+  apply (rationalFourierSourceEntry_iff_logEuler A a p i j).mpr
+  apply Polynomial.ext
+  intro n
+  have he := congrArg (fun Q : Matrix ι ι S => Q i j) (hEq n)
+  change ((Y * R n).map laurentEuler + ((n + 1 : ℕ) : S) • (Y * R (n + 1)) +
+    (Y * R n) * D) i j = (B * (Y * R n)) i j at he
+  rw [Matrix.add_apply, hD, Matrix.mul_diagonal] at he
+  simpa only [Polynomial.coeff_add, logPolynomialEuler_coeff, Polynomial.finset_sum_coeff,
+    Polynomial.coeff_C_mul, hCoeff, Matrix.add_apply, Matrix.map_apply, Matrix.smul_apply,
+    Matrix.mul_apply, hB, smul_eq_mul, mul_comm (C (a j)), one_mul, single_zero_one,
+    Nat.cast_add, Nat.cast_one, mul_comm ((n : S) + 1)] using he
+
 end EValuesFactorization

@@ -1,5 +1,6 @@
 import EValuesFactorization.ClearedLaurentEulerGaussGauge
 import EValuesFactorization.ClearedLaurentEulerNormalization
+import EValuesFactorization.LaurentFrobeniusTransition
 import EValuesFactorization.LaurentMatrixRadiusNormalization
 import EValuesFactorization.RegularSingularClearedRadiusComparison
 
@@ -15,11 +16,13 @@ namespace EValuesFactorization
 variable {K ι : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
   [Fintype ι] [DecidableEq ι]
 
+omit [IsUltrametricDist K] [CompleteSpace K] [Fintype ι] [DecidableEq ι] in
 private theorem matrixLaurentRadius_transpose (A : Matrix ι ι K⸨X⸩) :
     matrixLaurentRadius Aᵀ = matrixLaurentRadius A := by
   simp only [matrixLaurentRadius, Matrix.transpose_apply]
   exact iInf_comm
 
+omit [CompleteSpace K] in
 private theorem matrixLaurentRadius_eq_of_mul_finiteLaurentUnit
     (L : (Matrix ι ι (LaurentPolynomial K))ˣ) (A : Matrix ι ι K⸨X⸩) :
     matrixLaurentRadius (A * laurentPolynomialToSeries.toRingHom.mapMatrix
@@ -38,6 +41,24 @@ private theorem matrixLaurentRadius_eq_of_mul_finiteLaurentUnit
   exact (matrixLaurentRadius_eq_of_finiteLaurentUnit_mul V Aᵀ).trans (matrixLaurentRadius_transpose A)
 
 variable [CharZero K]
+
+omit [CompleteSpace K] in
+/-- A solution matrix with constant Euler residue converges at least as
+far as an invertible Frobenius frame for the same Laurent system. -/
+theorem matrixLaurentRadius_le_of_frobeniusCoordinates
+    (A : Matrix ι ι K⸨X⸩) (L R : Matrix ι ι K)
+    (Y : (Matrix ι ι K⸨X⸩)ˣ) (Z : Matrix ι ι K⸨X⸩)
+    (hY : Y.val.map laurentEuler = A * Y.val - Y.val * (algebraMap K K⸨X⸩).mapMatrix L)
+    (hZ : Z.map laurentEuler = A * Z - Z * (algebraMap K K⸨X⸩).mapMatrix R) :
+    matrixLaurentRadius Y.val ≤ matrixLaurentRadius Z := by
+  obtain ⟨P, hP⟩ := exists_laurentPolynomial_frobeniusCoordinates A L R Y Z hY hZ
+  let ψ := (laurentPolynomialToSeries (k := K)).toRingHom.mapMatrix (m := ι)
+  have hψ : (ψ P)ᵀ = ψ Pᵀ := Matrix.ext fun i j => rfl
+  calc
+    matrixLaurentRadius Y.val = matrixLaurentRadius Y.valᵀ := (matrixLaurentRadius_transpose _).symm
+    _ ≤ matrixLaurentRadius (ψ Pᵀ * Y.valᵀ) := le_matrixLaurentRadius_mul_finiteLaurentMatrix Pᵀ Y.valᵀ
+    _ = matrixLaurentRadius Z := by
+      rw [← hψ, ← Matrix.transpose_mul, ← hP, matrixLaurentRadius_transpose]
 
 private theorem normalized_laurentRadii_of_good_cleared_euler {d : ℕ}
     (T : K[X]) (U' : Matrix (Fin d) (Fin d) K[X])

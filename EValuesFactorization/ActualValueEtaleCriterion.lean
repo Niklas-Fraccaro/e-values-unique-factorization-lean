@@ -1,7 +1,8 @@
 import EValuesFactorization.ActualValueRamification
+import EValuesFactorization.ActualStagePurity
 import EValuesFactorization.NormalizationStageExhaustion
 
-/-! The height-one criterion for actual localizations, with purity required only on smooth finite stages. -/
+/-! The height-one criterion for arbitrary localizations of the actual value rings. -/
 
 namespace EValuesFactorization
 
@@ -24,12 +25,13 @@ def SmoothValueStageHeightOnePurity : Prop :=
 
 set_option maxHeartbeats 1900000 in
 set_option synthInstance.maxHeartbeats 155000 in
-private theorem FiniteValueStageTower.normalization_etale_iff_heightOne_of_purity
+private theorem FiniteValueStageTower.normalization_etale_iff_heightOne_of_stagePurity
     {E C I J : Type} [CommRing E] [IsDomain E] [CharZero E] [Countable E] [Algebra k₀ E]
     [CommRing C] [Algebra k₀ C]
     {e : ValueStageChart k₀ exponentialAlgebra E C J} {F : I → Subalgebra k₀ C}
     (T : FiniteValueStageTower e F) (hF : ∀ i, GeometricallyFactorial k₀ (F i))
-    (hSmooth : ∀ i, Algebra.Smooth k₀ (F i)) (hPurity : SmoothValueStageHeightOnePurity)
+    (hPurity : ∀ (i : ℕ) (d : T.stage i), d ≠ 0 →
+      HeightOnePurityForFiniteNormalDomains (Localization.Away d))
     {S : Type} [CommRing S] [IsDomain S] [Algebra E S] {M : Submonoid E} [IsLocalization M S]
     (hM : M ≤ E⁰) {L : Type} [Field L] [Algebra (FractionRing S) L] [Algebra S L]
     [IsScalarTower S (FractionRing S) L]
@@ -63,24 +65,24 @@ private theorem FiniteValueStageTower.normalization_etale_iff_heightOne_of_purit
   · intro i
     let A := U.stage (W.index i)
     let B := W.stage i
-    letI : Algebra k₀ A := (T.stage (W.index i)).algebra
     letI : Algebra A B := W.numeratorAlgebra i
-    letI : Algebra k₀ B := ((algebraMap A B).comp (algebraMap k₀ A)).toAlgebra
-    letI : IsScalarTower k₀ A B := IsScalarTower.of_algebraMap_eq fun _ => rfl
-    letI : Algebra.Smooth k₀ A := T.stage_smooth hSmooth _
-    letI : IsLocalization.Away (W.denominatorProduct i) B := W.isLocalizationAway i
-    letI : Algebra.Etale A B := Algebra.Etale.of_isLocalization_Away (W.denominatorProduct i)
-    letI : Algebra.Smooth A B := ⟨inferInstance, inferInstance⟩
-    letI : Algebra.Smooth k₀ B := Algebra.Smooth.comp k₀ A B
-    exact hPurity B
+    let d := W.denominatorProduct i
+    letI : IsLocalization.Away d B := W.isLocalizationAway i
+    have hd : d ≠ 0 := by
+      intro hz
+      have hu := IsLocalization.Away.algebraMap_isUnit (S := B) d
+      rw [hz, map_zero] at hu
+      exact not_isUnit_zero hu
+    let u := IsLocalization.algEquiv (Submonoid.powers d) (Localization.Away d) B
+    exact (hPurity (W.index i) d hd).of_ringEquiv u.toRingEquiv
 
-set_option maxHeartbeats 1300000 in
-set_option synthInstance.maxHeartbeats 145000 in
-/-- For either actual value ring, finite-stage purity gives the height-one criterion
-over every localization at nonzero denominators. -/
-theorem HasActualValueStageTower.normalization_etale_iff_heightOne_of_purity
+set_option maxHeartbeats 1500000 in
+set_option synthInstance.maxHeartbeats 155000 in
+/-- Over every localization of either actual value ring at nonzero denominators,
+the finite normalization is étale exactly when there is no ramification in height one. -/
+theorem HasActualValueStageTower.localized_normalization_etale_iff_heightOne
     {E : Subalgebra k₀ ℂ} {hB : exponentialAlgebra ≤ E} [Countable E]
-    (h : HasActualValueStageTower E hB) (hPurity : SmoothValueStageHeightOnePurity)
+    (h : HasActualValueStageTower E hB)
     {S : Type} [CommRing S] [IsDomain S] [Algebra E S] {M : Submonoid E} [IsLocalization M S]
     (hM : M ≤ E⁰) {L : Type} [Field L] [Algebra (FractionRing S) L]
     [FiniteDimensional (FractionRing S) L] :
@@ -90,22 +92,23 @@ theorem HasActualValueStageTower.normalization_etale_iff_heightOne_of_purity
   letI : Algebra exponentialAlgebra E := (Subalgebra.inclusion hB).toRingHom.toAlgebra
   letI : IsScalarTower k₀ exponentialAlgebra E := IsScalarTower.of_algebraMap_eq fun _ => rfl
   letI : CharZero S := charZero_of_injective_algebraMap (IsLocalization.injective _ hM)
-  letI : CharZero (FractionRing S) :=
-    charZero_of_injective_algebraMap (IsFractionRing.injective S (FractionRing S))
+  letI : CharZero (FractionRing S) := charZero_of_injective_algebraMap (IsFractionRing.injective S (FractionRing S))
   letI : Algebra.IsSeparable (FractionRing S) L := Algebra.IsSeparable.of_integral (FractionRing S) L
   letI : Algebra S L := ((algebraMap (FractionRing S) L).comp (algebraMap S (FractionRing S))).toAlgebra
   letI : IsScalarTower S (FractionRing S) L := IsScalarTower.of_algebraMap_eq fun _ => rfl
   obtain ⟨_, _, V, ⟨T⟩⟩ := h
   letI := V.semisimpleRing
   letI := V.semisimpleAlgebra
-  exact T.normalization_etale_iff_heightOne_of_purity V.factors.factor_geometricallyFactorial
-    V.factors.factor_smooth hPurity hM
+  refine T.normalization_etale_iff_heightOne_of_stagePurity V.factors.factor_geometricallyFactorial
+    (fun i d hd => ?_) hM
+  letI : IsDomain (Localization.Away d) := IsLocalization.isDomain_of_le_nonZeroDivisors (T.stage i)
+    (powers_le_nonZeroDivisors_of_noZeroDivisors hd)
+  exact T.stage_heightOnePurity_localization i (Submonoid.powers d) (powers_le_nonZeroDivisors_of_noZeroDivisors hd)
 
-/-- Under purity for smooth finite stages, the finite normalization is étale
-exactly when the normalized index at each pair above height one is one. -/
-theorem HasActualValueStageTower.normalization_etale_iff_indices_one_of_purity
+/-- The arbitrary-localization étale criterion in terms of normalized indices. -/
+theorem HasActualValueStageTower.localized_normalization_etale_iff_indices_one
     {E : Subalgebra k₀ ℂ} {hB : exponentialAlgebra ≤ E} [Countable E]
-    (h : HasActualValueStageTower E hB) (hPurity : SmoothValueStageHeightOnePurity)
+    (h : HasActualValueStageTower E hB)
     {S : Type} [CommRing S] [IsDomain S] [Algebra E S] {M : Submonoid E} [IsLocalization M S]
     (hM : M ≤ E⁰) {L : Type} [Field L] [Algebra (FractionRing S) L]
     [FiniteDimensional (FractionRing S) L] :
@@ -116,8 +119,35 @@ theorem HasActualValueStageTower.normalization_etale_iff_indices_one_of_purity
   letI : Algebra S L := ((algebraMap (FractionRing S) L).comp (algebraMap S (FractionRing S))).toAlgebra
   letI : IsScalarTower S (FractionRing S) L := IsScalarTower.of_algebraMap_eq fun _ => rfl
   letI : Module.Finite S (integralClosure S L) := (h.normalization_finite_finitelyPresented hM).1
-  exact (h.normalization_etale_iff_heightOne_of_purity (S := S) (L := L) hPurity hM).trans
+  exact (h.localized_normalization_etale_iff_heightOne (S := S) (L := L) hM).trans
     (h.normalization_heightOne_unramified_iff_indices_one (S := S) (L := L) hM)
+
+/-- Compatibility with the height-one criterion stated with a smooth-stage purity input. -/
+theorem HasActualValueStageTower.normalization_etale_iff_heightOne_of_purity
+    {E : Subalgebra k₀ ℂ} {hB : exponentialAlgebra ≤ E} [Countable E]
+    (h : HasActualValueStageTower E hB) (hPurity : SmoothValueStageHeightOnePurity)
+    {S : Type} [CommRing S] [IsDomain S] [Algebra E S] {M : Submonoid E} [IsLocalization M S]
+    (hM : M ≤ E⁰) {L : Type} [Field L] [Algebra (FractionRing S) L]
+    [FiniteDimensional (FractionRing S) L] :
+    letI : Algebra S L := ((algebraMap (FractionRing S) L).comp (algebraMap S (FractionRing S))).toAlgebra
+    Algebra.Etale S (integralClosure S L) ↔ ∀ Q : PrimeSpectrum (integralClosure S L),
+      Q.asIdeal.height = 1 → Algebra.IsUnramifiedAt S Q.asIdeal := by
+  clear hPurity
+  exact h.localized_normalization_etale_iff_heightOne (S := S) (L := L) hM
+
+/-- Compatibility with the index criterion stated with a smooth-stage purity input. -/
+theorem HasActualValueStageTower.normalization_etale_iff_indices_one_of_purity
+    {E : Subalgebra k₀ ℂ} {hB : exponentialAlgebra ≤ E} [Countable E]
+    (h : HasActualValueStageTower E hB) (hPurity : SmoothValueStageHeightOnePurity)
+    {S : Type} [CommRing S] [IsDomain S] [Algebra E S] {M : Submonoid E} [IsLocalization M S]
+    (hM : M ≤ E⁰) {L : Type} [Field L] [Algebra (FractionRing S) L]
+    [FiniteDimensional (FractionRing S) L] :
+    letI : Algebra S L := ((algebraMap (FractionRing S) L).comp (algebraMap S (FractionRing S))).toAlgebra
+    letI : IsScalarTower S (FractionRing S) L := IsScalarTower.of_algebraMap_eq fun _ => rfl
+    letI : Module.Finite S (integralClosure S L) := (h.normalization_finite_finitelyPresented hM).1
+    Algebra.Etale S (integralClosure S L) ↔ h.NormalizationIndicesOne (S := S) (M := M) (L := L) := by
+  clear hPurity
+  exact h.localized_normalization_etale_iff_indices_one (S := S) (L := L) hM
 
 end
 

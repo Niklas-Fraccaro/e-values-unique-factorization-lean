@@ -13,13 +13,13 @@ open Polynomial
 
 attribute [local instance 4000] Algebra.toSMul Algebra.toModule
 
-/-- An étale localized chart certifies unramifiedness at every point of the
+/-- A formally unramified localized chart certifies unramifiedness at every point of the
 original normalization where its denominators are invertible. -/
-theorem isUnramifiedAt_of_etale_localizationChart
+theorem isUnramifiedAt_of_formallyUnramified_localizationChart
     {A R D B : Type} [CommRing A] [CommRing R] [CommRing D] [CommRing B]
     [Algebra A R] [Algebra A D] [Algebra A B] [Algebra R B] [Algebra D B]
     [IsScalarTower A R B] [IsScalarTower A D B] (M : Submonoid A) [IsLocalization M R]
-    [IsLocalization (Algebra.algebraMapSubmonoid D M) B] [Algebra.Etale R B]
+    [IsLocalization (Algebra.algebraMapSubmonoid D M) B] [Algebra.FormallyUnramified R B]
     (q : Ideal D) [q.IsPrime] (hq : Algebra.algebraMapSubmonoid D M ≤ q.primeCompl) :
     Algebra.IsUnramifiedAt A q := by
   let N := Algebra.algebraMapSubmonoid D M
@@ -36,6 +36,16 @@ theorem isUnramifiedAt_of_etale_localizationChart
   letI : Algebra.FormallyUnramified B Q :=
     Algebra.FormallyUnramified.of_isLocalization (q.primeCompl.map (algebraMap D B))
   exact Algebra.FormallyUnramified.comp A B Q
+
+/-- An étale localized chart also certifies unramifiedness. -/
+theorem isUnramifiedAt_of_etale_localizationChart
+    {A R D B : Type} [CommRing A] [CommRing R] [CommRing D] [CommRing B]
+    [Algebra A R] [Algebra A D] [Algebra A B] [Algebra R B] [Algebra D B]
+    [IsScalarTower A R B] [IsScalarTower A D B] (M : Submonoid A) [IsLocalization M R]
+    [IsLocalization (Algebra.algebraMapSubmonoid D M) B] [Algebra.Etale R B]
+    (q : Ideal D) [q.IsPrime] (hq : Algebra.algebraMapSubmonoid D M ≤ q.primeCompl) :
+    Algebra.IsUnramifiedAt A q :=
+  isUnramifiedAt_of_formallyUnramified_localizationChart (R := R) (B := B) M q hq
 
 set_option maxHeartbeats 1500000 in
 set_option synthInstance.maxHeartbeats 125000 in

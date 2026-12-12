@@ -301,4 +301,41 @@ noncomputable def splitFiniteEtaleOfGenericFiber
   letI : Module.Flat R S := etale_flat_of_isNoetherianRing
   exact splitFiniteEtaleOfGenericFiber_of_flat e
 
+set_option maxHeartbeats 1300000 in
+/-- A finite algebra maps into any finite étale model of its generic
+fiber over a normal noetherian domain. Every element of the étale model
+comes from the original algebra after multiplication by a nonzero scalar. -/
+theorem exists_algHom_of_finiteEtale_genericModel
+    {R B C : Type} [CommRing R] [IsDomain R] [IsNoetherianRing R] [IsIntegrallyClosed R]
+    [CommRing B] [Algebra R B] [Module.Finite R B]
+    [CommRing C] [Algebra R C] [Module.Finite R C] [Algebra.Etale R C]
+    (e : FractionRing R ⊗[R] B ≃ₐ[FractionRing R] FractionRing R ⊗[R] C) :
+    ∃ f : B →ₐ[R] C, ∀ c : C, ∃ t : R, t ≠ 0 ∧ ∃ b : B, t • c = f b := by
+  let F := FractionRing R
+  let T := F ⊗[R] C
+  letI : Algebra C T := Algebra.TensorProduct.rightAlgebra
+  let jB : B →ₐ[R] F ⊗[R] B := Algebra.TensorProduct.includeRight
+  let jC : C →ₐ[R] T := Algebra.TensorProduct.includeRight
+  letI : IsIntegralClosure C R T := finiteEtale_isIntegralClosure_genericFiber
+  let j : B →ₐ[R] T := (e.toAlgHom.restrictScalars R).comp jB
+  have hJ (b : B) : j b ∈ jC.range := by
+    have h := (Algebra.IsIntegral.isIntegral (R := R) b).map j
+    exact (IsIntegralClosure.isIntegral_iff (A := C)).mp h
+  have hC : Function.Injective jC := IsIntegralClosure.algebraMap_injective C R T
+  let u := AlgEquiv.ofInjective jC hC
+  let f : B →ₐ[R] C := u.symm.toAlgHom.comp (j.codRestrict jC.range hJ)
+  have hf (b : B) : jC (f b) = e (jB b) :=
+    congrArg Subtype.val (u.apply_symm_apply ⟨j b, hJ b⟩)
+  refine ⟨f, fun c => ?_⟩
+  obtain ⟨⟨b, t⟩, ht⟩ := IsLocalizedModule.surj R⁰ (TensorProduct.mk R F B 1) (e.symm (jC c))
+  refine ⟨t, mem_nonZeroDivisors_iff_ne_zero.mp t.property, b, hC ?_⟩
+  change (t : R) • e.symm (jC c) = jB b at ht
+  have h := congrArg (e.toAlgHom.restrictScalars R) ht
+  change (e.toAlgHom.restrictScalars R) ((t : R) • e.symm (jC c)) = _ at h
+  rw [map_smul] at h
+  change (t : R) • e (e.symm (jC c)) = e (jB b) at h
+  rw [e.apply_symm_apply] at h
+  rw [map_smul, hf]
+  exact h
+
 end EValuesFactorization

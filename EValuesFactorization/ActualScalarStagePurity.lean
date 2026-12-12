@@ -11,12 +11,15 @@ noncomputable section
 
 open scoped TensorProduct nonZeroDivisors
 
-local notation "k" => WideE.AlgebraicComplex
-local notation "B₀" => exponentialAlgebra
+private theorem scalarCoordinateFactorial_of_equiv
+    {k K A B : Type} [Field k] [IsAlgClosed k] [Field K] [Algebra k K] [CommRing A] [Algebra k A]
+    [CommRing B] [IsDomain B]
+    (hA : GeometricallyFactorial k A) (e : (K ⊗[k] A) ≃+* B) :
+    UniqueFactorizationMonoid B := by
+  letI : IsDomain (K ⊗[k] A) := Function.Injective.isDomain e.toRingHom e.injective
+  exact e.toMulEquiv.uniqueFactorizationMonoid (hA.factorial K)
 
-local instance actualScalarStagePurityGroundClosed : IsAlgClosed k :=
-  StrictEUnit.stage17_algebraicTaylorField_isAlgClosed
-local instance actualScalarStagePurityCoefficients : Algebra k B₀ := exponentialAlgebra.algebra
+section ScalarCoordinates
 
 attribute [local instance 4000] Algebra.toModule Algebra.toSMul finiteCoordinateRing finiteCoordinateScalar
 
@@ -25,15 +28,15 @@ set_option synthInstance.maxHeartbeats 150000 in
 /-- The finite scalar coordinate stages satisfy purity over any countable
 characteristic-zero extension of the coefficient field. -/
 theorem SemisimpleTensorCoordinates.finiteCoordinate_scalarExtension_heightOnePurity
-    {K C J : Type} [Field K] [CharZero K] [Countable K] [Algebra k K]
+    {k K C J : Type} [Field k] [IsAlgClosed k] [CharZero k]
+    [Field K] [CharZero K] [Countable K] [Algebra k K]
     [CommRing C] [Algebra k C] (F : SemisimpleTensorCoordinates k C)
+    (hFactors : ∀ i, GeometricallyFactorial k (F.factor i))
     (s : Finset J) (t : Finset F.index) :
     HeightOnePurityForFiniteNormalDomains (K ⊗[k] finiteValueCoordinateAlgebra F.factor s t) := by
   let A := finiteValueCoordinateAlgebra F.factor s t
-  letI : CommRing A := finiteCoordinateRing F.factor s t
-  letI : Algebra k A := finiteCoordinateScalar F.factor s t
   have hA : GeometricallyFactorial k A :=
-    finiteValueCoordinateAlgebra_geometricallyFactorial (k := k) F.factor F.factor_geometricallyFactorial s t
+    finiteValueCoordinateAlgebra_geometricallyFactorial (k := k) F.factor hFactors s t
   letI : IsDomain A := hA.domain
   letI : Algebra.FiniteType k A := hA.finiteType
   have hBig : HasLaurentBigCell k A := F.finiteCoordinate_hasLaurentBigCell s t
@@ -45,9 +48,12 @@ set_option synthInstance.maxHeartbeats 185000 in
 /-- Purity at the finite scalar stages passes to their union with the
 literal coordinate inclusions. -/
 theorem SemisimpleTensorCoordinates.scalarCoordinate_heightOnePurity
-    {K C J : Type} [Field K] [CharZero K] [Countable K] [Algebra k K] [CommRing C] [Algebra k C]
+    {k K C J : Type} [Field k] [IsAlgClosed k] [CharZero k]
+    [Field K] [CharZero K] [Countable K] [Algebra k K]
+    [CommRing C] [Algebra k C]
     [IsDomain (K ⊗[k] (MvPolynomial J k ⊗[k] C))]
     (F : SemisimpleTensorCoordinates k C)
+    (hFactors : ∀ i, GeometricallyFactorial k (F.factor i))
     (s : ℕ → Finset J) (t : ℕ → Finset F.index) (hs : Monotone s) (ht : Monotone t)
     (hJ : ∀ u : Finset J, ∃ n, u ⊆ s n) (hI : ∀ u : Finset F.index, ∃ n, u ⊆ t n) :
     HeightOnePurityForFiniteNormalDomains (K ⊗[k] (MvPolynomial J k ⊗[k] C)) := by
@@ -73,17 +79,17 @@ theorem SemisimpleTensorCoordinates.scalarCoordinate_heightOnePurity
     (faithfullyFlat_of_subring_exhaustion B hB hTotal i (fun _ hij => hFF hij)).toFlat
   have hCoordinates (i : ℕ) : GeometricallyFactorial k (A i) :=
     finiteValueCoordinateAlgebra_geometricallyFactorial (k := k)
-      F.factor F.factor_geometricallyFactorial (s i) (t i)
+      F.factor hFactors (s i) (t i)
   have hNoeth (i : ℕ) : IsNoetherianRing (B i) := by
     letI : Algebra.FiniteType k (A i) := (hCoordinates i).finiteType
     letI : Algebra.FiniteType K (K ⊗[k] A i) := Algebra.FiniteType.baseChange (R := k) K
     letI : IsNoetherianRing (K ⊗[k] A i) := Algebra.FiniteType.isNoetherianRing K _
     exact isNoetherianRing_of_ringEquiv (K ⊗[k] A i) (u i).toRingEquiv
-  have hFactorial (i : ℕ) : UniqueFactorizationMonoid (B i) := by
-    letI : UniqueFactorizationMonoid (K ⊗[k] A i) := (hCoordinates i).factorial K
-    exact (u i).toMulEquiv.uniqueFactorizationMonoid inferInstance
+  have hFactorial (i : ℕ) : UniqueFactorizationMonoid (B i) :=
+    scalarCoordinateFactorial_of_equiv (hCoordinates i) (u i).toRingEquiv
   have hPurity (i : ℕ) : HeightOnePurityForFiniteNormalDomains (B i) :=
-    (F.finiteCoordinate_scalarExtension_heightOnePurity (K := K) (s i) (t i)).of_ringEquiv (u i).toRingEquiv
+    (F.finiteCoordinate_scalarExtension_heightOnePurity (K := K) hFactors (s i) (t i)).of_ringEquiv
+      (u i).toRingEquiv
   letI : CharZero R := charZero_of_injective_algebraMap (algebraMap K R).injective
   apply heightOnePurityForFiniteNormalDomains_of_normalizations R
   intro L _ _ _
@@ -96,10 +102,38 @@ theorem SemisimpleTensorCoordinates.scalarCoordinate_heightOnePurity
   refine (normalization_etale_iff_heightOne_of_flat_exhaustion (L := L)
     B hB hCover hNoeth hFactorial hLimit (fun hij => (hFF hij).toFlat) ?_ hPurity).mpr hOne
   intro i j hij N _ _ _ _ _
-  exact scalarCoordinateStage_transition_isIntegrallyClosed (K := K) F.factor F.tensor
-    F.factor_geometricallyFactorial (hs hij) (ht hij) N
+  letI : Algebra (B i) (B j) := (Subring.inclusion (hB hij)).toAlgebra
+  change ∀ [IsDomain (N ⊗[B i] B j)], IsIntegrallyClosed (N ⊗[B i] B j)
+  intro _
+  exact scalarCoordinateStage_transition_isIntegrallyClosed (K := K) F.factor F.tensor hFactors (hs hij) (ht hij) N
 
-set_option maxHeartbeats 2100000 in
+end ScalarCoordinates
+
+private theorem scalarLocalization_heightOnePurity_of_tensorModel
+    {k B C E : Type} [Field k] [CommRing B] [IsDomain B] [CommRing C] [CommRing E] [IsDomain E]
+    [Algebra k B] [Algebra k C] [Algebra B E]
+    (e : (B ⊗[k] C) ≃ₐ[B] E) (hInject : Function.Injective (algebraMap B E))
+    (hPure : ∀ [IsDomain (FractionRing B ⊗[k] C)],
+      HeightOnePurityForFiniteNormalDomains (FractionRing B ⊗[k] C)) :
+    HeightOnePurityForFiniteNormalDomains (Localization (scalarDenominators (algebraMap B E))) := by
+  let M := scalarDenominators (algebraMap B E)
+  let S := Localization M
+  have hM : M ≤ E⁰ := scalarDenominators_le_nonZeroDivisors hInject
+  letI : IsDomain S := IsLocalization.isDomain_of_le_nonZeroDivisors E hM
+  let u := scalarLocalizationTensorEquiv e
+  letI : IsDomain (FractionRing B ⊗[k] C) := Function.Injective.isDomain u.symm.toRingHom u.symm.injective
+  exact hPure.of_ringEquiv u.symm
+
+local notation "k" => WideE.AlgebraicComplex
+local notation "B₀" => exponentialAlgebra
+
+local instance actualScalarStagePurityGroundClosed : IsAlgClosed k :=
+  StrictEUnit.stage17_algebraicTaylorField_isAlgClosed
+local instance actualScalarStagePurityCoefficients : Algebra k B₀ := exponentialAlgebra.algebra
+
+attribute [local instance 4000] Algebra.toModule Algebra.toSMul
+
+set_option maxHeartbeats 2900000 in
 set_option synthInstance.maxHeartbeats 160000 in
 /-- The scalar localization of either actual value ring satisfies purity
 for finite normal covers. -/
@@ -109,25 +143,21 @@ theorem HasActualValueStageTower.scalarLocalization_heightOnePurity
   letI : Algebra B₀ E := (Subalgebra.inclusion hB).toRingHom.toAlgebra
   letI : IsScalarTower k B₀ E := IsScalarTower.of_algebraMap_eq fun _ => rfl
   let K := FractionRing B₀
-  let S := Localization (scalarDenominators (Subalgebra.inclusion hB).toRingHom)
-  letI : Algebra k K := ((algebraMap B₀ K).comp (algebraMap k B₀)).toAlgebra
-  letI : IsScalarTower k B₀ K := IsScalarTower.of_algebraMap_eq fun _ => rfl
   letI : Countable strictNumericalValueAlgebra := strictValueSubring_countable
   letI : Countable B₀ := (Subalgebra.inclusion_injective exponentialAlgebra_le_strictNumerical).countable
   letI : Countable K := countable_fractionRing B₀
   letI : CharZero K := charZero_of_injective_algebraMap (IsFractionRing.injective B₀ K)
-  have hM : scalarDenominators (Subalgebra.inclusion hB).toRingHom ≤ E⁰ :=
-    scalarDenominators_le_nonZeroDivisors (Subalgebra.inclusion_injective hB)
-  letI : IsDomain S := IsLocalization.isDomain_of_le_nonZeroDivisors E hM
   obtain ⟨_, _, V, ⟨T⟩⟩ := h
   letI := V.semisimpleRing
   letI := V.semisimpleAlgebra
   let J := Fin V.initialDimension ⊕ V.furtherVariables
-  let e : S ≃+* (K ⊗[k] (MvPolynomial J k ⊗[k] V.semisimple)) := scalarLocalizationTensorEquiv V.chart
-  letI : IsDomain (K ⊗[k] (MvPolynomial J k ⊗[k] V.semisimple)) :=
-    Function.Injective.isDomain e.symm.toRingHom e.symm.injective
-  exact (V.factors.scalarCoordinate_heightOnePurity (K := K) T.polynomialSupport T.factors
-    T.polynomialSupport_mono T.factors_mono T.polynomialSupport_cover T.factors_cover).of_ringEquiv e.symm
+  let C := MvPolynomial J k ⊗[k] V.semisimple
+  refine scalarLocalization_heightOnePurity_of_tensorModel («k» := k) (B := B₀) (C := C)
+    V.chart (Subalgebra.inclusion_injective hB) ?_
+  intro _
+  exact V.factors.scalarCoordinate_heightOnePurity (K := K) V.factors.factor_geometricallyFactorial
+    T.polynomialSupport T.factors T.polynomialSupport_mono T.factors_mono
+    T.polynomialSupport_cover T.factors_cover
 
 end
 

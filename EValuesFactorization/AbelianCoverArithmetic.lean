@@ -2,6 +2,7 @@ import EValuesFactorization.AbelianCoverUpperFrame
 import EValuesFactorization.ActualCoverDeckArithmetic
 import EValuesFactorization.MarkedWidePVFormalCoverPoints
 import EValuesFactorization.ProperLowerFourierDeck
+import EValuesFactorization.NoetherianSmoothFlat
 
 /-! Arithmetic of an equivariant finite abelian cover of a value-stage quotient. -/
 
@@ -15,9 +16,7 @@ open scoped LaurentSeries Matrix TensorProduct BigOperators WideE
 local notation "k" => WideE.AlgebraicComplex
 local notation "κ" => IntermediateField.toSubfield (algebraicClosure ℚ ℂ)
 local notation "R" => LaurentPolynomial k
-local notation "Q" => LaurentLogBase k
-local notation "L" => LaurentSeries k
-local notation "B" => (LaurentSeries k)[X]
+local notation "Q" => LaurentLogBase κ
 
 attribute [local instance] StrictEUnit.formalAmbientBaseAlgebra StrictEUnit.formalAmbientBaseTower
 
@@ -35,7 +34,7 @@ variable {d : ℕ} {F : BroadArithmeticFrame (Fin d)}
 
 local instance abelianCoverCandidateRing : CommRing W.candidate := W.candidate.toCommRing
 local instance abelianCoverCandidateGround : Algebra k W.candidate :=
-  (W.candidate.restrictScalars k).algebra
+  (W.candidate.restrictScalars κ).algebra
 
 attribute [local instance 4000] Algebra.toModule Algebra.toSMul
 
@@ -75,12 +74,22 @@ theorem ActualUpperTorsorData.exists_arithmeticDeckFrame_over_valueStage
   let m := Module.finrank k upper.kernel
   letI : Nontrivial upper.kernel :=
     (Bialgebra.counitAlgHom k upper.kernel).toRingHom.domain_nontrivial
-  have hm : 0 < m := Module.finrank_pos
+  have hm : 0 < m := Module.finrank_pos («R» := k) (M := upper.kernel)
   have hqm : 0 < q * m := Nat.mul_pos hq hm
   let z : A := algebraMap R A (LaurentPolynomial.T (-1))
+  letI : Algebra κ A := inferInstanceAs (Algebra k A)
+  letI : Algebra κ S := inferInstanceAs (Algebra k S)
+  letI : Algebra κ W.candidate := (W.candidate.restrictScalars κ).algebra
+  letI : Algebra (LaurentPolynomial κ) A := inferInstanceAs (Algebra R A)
+  letI : Algebra (LaurentPolynomial κ) S := inferInstanceAs (Algebra R S)
+  letI : IsScalarTower κ A S := inferInstanceAs (IsScalarTower k A S)
+  letI : IsScalarTower (LaurentPolynomial κ) A S := inferInstanceAs (IsScalarTower R A S)
+  letI : HopfAlgebra κ upper.kernel := inferInstanceAs (HopfAlgebra k upper.kernel)
+  letI : Module.Finite κ upper.kernel := inferInstanceAs (Module.Finite k upper.kernel)
+  let jκ : A →ₐ[κ] W.candidate := j
   have hFormal :=
     exists_markedWidePVFormalCoverPoints W (H := upper.kernel) («R» := A) («S» := S)
-      upper.torsor upper.abelian δ z j hj hjD (hjBase _) hjBase hInf hm dvd_rfl
+      upper.torsor upper.abelian δ z jκ hj hjD (hjBase _) hjBase hInf hm dvd_rfl
   obtain ⟨qi, ν, hqi, wt, D', b, s, si, hwt, hb, hbD, hD', hsMatch, hsD, _,
     hsiD, hsBase, hsiBase⟩ := hFormal
   have hDD' : D' = D := ExistsUnique.unique
@@ -88,7 +97,7 @@ theorem ActualUpperTorsorData.exists_arithmeticDeckFrame_over_valueStage
   rw [hDD'] at hsD hsiD
   obtain ⟨ζ, hζ⟩ := exists_coverArithmeticPrimitiveRoot hq
   obtain ⟨lower, V₀, hDegree, _, hNorm₀, hTaylor₀⟩ :=
-    exists_properLowerFourierDeck W δ j hjD hjBase hInf ζ hζ b hbD hb Y₀ C₀ hY₀
+    exists_properLowerFourierDeck W δ jκ hjD hjBase hInf ζ hζ b hbD hb Y₀ C₀ hY₀
   let b₀ := stage38_logAmbient.comp b
   let b₁ := stage38_logAmbient.comp s
   obtain ⟨hb₀D, hb₁D, hMatch⟩ :=
@@ -99,8 +108,10 @@ theorem ActualUpperTorsorData.exists_arithmeticDeckFrame_over_valueStage
     change stage38_logAmbient (b (algebraMap R A x)) = _
     rw [hb, hjBase]
     rfl
-  have hOrd (v : upper.index) : upper.orders v ∣ m :=
-    upper.orders_product ▸ Finset.dvd_prod_of_mem _ (Finset.mem_univ v)
+  have hOrd (v : upper.index) : upper.orders v ∣ m := by
+    change upper.orders v ∣ Module.finrank k upper.kernel
+    rw [← upper.orders_product]
+    exact Finset.dvd_prod_of_mem _ (Finset.mem_univ v)
   have hsiEuler (x : S) :
       phaseDerivation (formalInfinityLaurentLogDerivation qi) wt (si x) =
         si (algebraMap R S (LaurentPolynomial.T (-1)) * D x) := by
@@ -141,6 +152,74 @@ theorem ActualUpperTorsorData.exists_arithmeticDeckFrame_over_valueStage
     obtain ⟨u, hu⟩ := hForward i j
     obtain ⟨v, hv⟩ := hInverse i j
     exact ⟨⟨u, trivial⟩, ⟨v, trivial⟩, hu, hv⟩
+
+set_option maxHeartbeats 2600000 in
+set_option synthInstance.maxHeartbeats 165000 in
+/-- An equivariant finite étale cover with abelian kernel has a faithful
+upper frame whose Laurent prefactor and inverse are realized in the
+arithmetic class of the embedded starting stage. -/
+theorem exists_equivariantAbelianCoverArithmetic
+    {A S J G : Type} [CommRing A] [CommRing S] [IsDomain S] [CommRing J] [CommRing G]
+    [Algebra k A] [Algebra k S] [Algebra R A] [Algebra R S]
+    [IsScalarTower k R A] [IsScalarTower k R S]
+    [HopfAlgebra k J] [HopfAlgebra k G]
+    {C : Subalgebra R WidePunctured} (hClass : C = strictInWideLaurent ∨ C = ⊤)
+    (hFC : wideFrobeniusAlgebra F ≤ C) (hInf : HasArithmeticInfinityFrame F.system)
+    (T : AffineHopfTorsor k R A J) (U : AffineHopfTorsor k R S G)
+    (i : A →ₐ[R] S) (hi : Injective i) (j : J →ₐc[k] G)
+    (hEquiv : ∀ a, U.coaction (i a) =
+      Algebra.TensorProduct.map (i.restrictScalars k) (j : J →ₐ[k] G) (T.coaction a))
+    (hFinite : letI : Algebra A S := i.toAlgebra; Module.Finite A S)
+    (hEtale : letI : Algebra A S := i.toAlgebra; Algebra.Etale A S)
+    (hKernelFinite : Module.Finite k (G ⧸ hopfKernelIdeal j))
+    (hKernelAbelian :
+      let K := G ⧸ hopfKernelIdeal j
+      letI : HopfAlgebra k K := (hopfKernelIdeal_isHopf j).quotientHopf
+      ∀ a b : K →ₐ[k] k, hopfPointMul a b = hopfPointMul b a)
+    (δ : Derivation k A A) (D : Derivation k S S)
+    (hT : ∀ a, tensorDerivation δ (T.coaction a) = T.coaction (δ a))
+    (hU : ∀ a, tensorDerivation D (U.coaction a) = U.coaction (D a))
+    (hD : ∀ a, D (i a) = i (δ a))
+    (e : A →ₐ[k] W.candidate) (he : Injective e)
+    (heD : ∀ a, widePVCandidateDerivation W (e a) = e (δ a))
+    (heBase : ∀ a : R, e (algebraMap R A a) =
+      algebraMap Q W.candidate (stage17_laurentBasePullback k W.degree a)) :
+    letI : Algebra A S := i.toAlgebra
+    letI : IsScalarTower k A S := IsScalarTower.of_algHom (i.restrictScalars k)
+    ∃ (upper : ActualUpperTorsorData (A := A) D (U.coaction.restrictScalars k))
+      (deck : FourierCoverDeckFrame k upper.rank),
+      deck.connection = (((LaurentPolynomial.T (-1) : R) • upper.system)ᵀ) ∧
+      ∀ u v, ∃ f g : C, wideLaurentTaylor f.val = deck.prefactor.val u v ∧
+        wideLaurentTaylor g.val = (deck.prefactor⁻¹).val u v := by
+  letI : IsAlgClosed k := stage17_algebraicTaylorField_isAlgClosed
+  letI : Algebra A S := i.toAlgebra
+  letI : IsScalarTower k A S := IsScalarTower.of_algHom (i.restrictScalars k)
+  letI : IsScalarTower R A S := IsScalarTower.of_algHom i
+  letI : Module.Finite A S := hFinite
+  letI : Algebra.Etale A S := hEtale
+  letI : Algebra.IsIntegral A S := Algebra.IsIntegral.of_finite A S
+  letI : IsPrincipalIdealRing R := laurentPolynomial_isPrincipalIdealRing k
+  letI : Algebra.FiniteType R A := T.finiteType
+  letI : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing R A
+  have hFlat : Module.FaithfullyFlat A S := by
+    apply (Module.FaithfullyFlat.iff_flat_and_ideal_smul_eq_top A S).mpr
+    refine ⟨etale_flat_of_isNoetherianRing, fun I hI => ?_⟩
+    by_contra hn
+    obtain ⟨p, hp, hIp⟩ := Ideal.exists_le_maximal I hn
+    letI : p.IsMaximal := hp
+    have hker : RingHom.ker (algebraMap A S) ≤ p := by
+      change RingHom.ker i.toRingHom ≤ p
+      rw [(RingHom.injective_iff_ker_eq_bot i.toRingHom).mp hi]
+      exact bot_le
+    obtain ⟨q, hq, hOver⟩ := Ideal.exists_ideal_over_prime_of_isIntegral_of_isDomain p hker
+    have hle : I.map (algebraMap A S) ≤ q :=
+      Ideal.map_le_iff_le_comap.mpr (hIp.trans hOver.ge)
+    rw [Ideal.smul_top_eq_map] at hI
+    have ht : I.map (algebraMap A S) = ⊤ := (Submodule.restrictScalars_eq_top_iff _ _ _).mp hI
+    exact hq.ne_top (top_unique (ht ▸ hle))
+  obtain ⟨upper⟩ := ActualUpperTorsorData.nonempty_of_equivariantCover T U i j hEquiv hFlat
+    D hU hKernelFinite hKernelAbelian
+  exact ⟨upper, upper.exists_arithmeticDeckFrame_over_valueStage W hClass hFC hInf T δ hT e he heD heBase hD⟩
 
 end
 
